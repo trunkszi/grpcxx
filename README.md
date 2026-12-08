@@ -76,22 +76,22 @@ See [`examples/cpp26_reflection_unary/main.cc`](examples/cpp26_reflection_unary/
 Requires CMake >= 4.0, Ninja, Linux `x86_64` with `io_uring` support, and a C++26 compiler supporting P2996 reflection and P3394 annotations (GCC 16 `-freflection` or Clang P2996 `-freflection-latest`). Dependencies resolve through vcpkg manifest mode with `VCPKG_OVERLAY_PORTS=$HOME/.local/vcpkg`.
 
 ```sh
-./build.py --help
-./build.py setup --help
-./build.py build
-./build.py test
-./build.py bench
-./build.py format --check src
+./do --help
+./do setup --help
+./do build -t test_core_types
+./do test -t test_core_types
+./do bench -t bench_aligned_framing
+./do format --check src
 ```
 
 | Preset | Configuration |
 | --- | --- |
-| `gcc-glibc` | GCC 16 reflection toolchain (default) |
-| `gcc-asan` | GCC 16 with AddressSanitizer and UndefinedBehaviorSanitizer |
-| `clang-glibc` | Clang P2996 reflection toolchain with `libc++` |
-| `clang-asan` | Clang P2996 with AddressSanitizer and UndefinedBehaviorSanitizer |
-| `gcc-musl` | GCC 16 / musl reflection toolchain |
-| `clang-musl` | Clang P2996 / musl reflection toolchain |
+| `gcc-glibc-debug` / `gcc-glibc-release` | GCC 16 reflection toolchain |
+| `gcc-glibc-asan-ubsan` | GCC 16 with AddressSanitizer and UndefinedBehaviorSanitizer |
+| `clang-glibc-debug` / `clang-glibc-release` | Clang P2996 reflection toolchain with `libc++` |
+| `clang-glibc-asan-ubsan` | Clang P2996 with AddressSanitizer and UndefinedBehaviorSanitizer |
+| `gcc-musl-debug` / `gcc-musl-release` | GCC 16 / musl reflection toolchain |
+| `clang-musl-debug` / `clang-musl-release` | Clang P2996 / musl reflection toolchain |
 
 ## Consuming via CMake / vcpkg
 
@@ -120,6 +120,6 @@ target_link_libraries(app PRIVATE grpcxx::grpcxx)
 | `examples/tls_and_compression` | `tls_and_compression` | TLS 1.3 (`h2` ALPN) and multi-algorithm message compression |
 | `examples/task_service` | `task_service` | End-to-end deferred unary calls, streaming, cancellation, and graceful drain |
 
-Benchmark targets (`./build.py bench -t <target>`): `bench_aligned_framing`, `bench_service_router`, `bench_codecs` (`bench_multi_codec`), `bench_compression`, and `bench_rpc_pipeline`.
+Benchmark targets (`./do bench -t <target>`): `bench_aligned_framing`, `bench_service_router`, `bench_codecs` (`bench_multi_codec`), `bench_compression`, and `bench_rpc_pipeline`.
 
 See [docs/README.md](docs/README.md), [docs/api.md](docs/api.md), and [docs/protoc-gen-grpcxx.md](docs/protoc-gen-grpcxx.md) for detailed API documentation.

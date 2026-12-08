@@ -37,14 +37,14 @@ during draining, not expiration.
 
 Use the root uv-managed CLI and its configured C++26 reflection preset. The
 `gcc-glibc` preset uses GCC 16.2 and local dependency prefixes. See the
-[CLI guide](../../scripts/cli/README.md) for setup and other presets.
+[CLI guide](../../README.md#build--verification) for setup and other presets.
 
 ```sh
-./build.py --help
-./build.py build -t task_service
-./build.py test --filter task_service
-./build/gcc-glibc/bin/task_service
-./build.py bench -t bench_rpc_pipeline -- --benchmark_min_time=0.01s
+./do --help
+./do build -t task_service
+./do test -R '^task_service_smoke$'
+./build/clang-glibc-release/bin/task_service
+./do bench -t bench_rpc_pipeline -- --benchmark_min_time=0.01s
 ```
 
 The example, test, and benchmark directories also support root `add_subdirectory`.

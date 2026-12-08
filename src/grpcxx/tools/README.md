@@ -15,7 +15,7 @@ then existing executables under `$HOME/.local/bin`, then PATH. Cap'n Proto
 uses the user-local candidate or `capnp` on PATH. `--protoc PATH` overrides
 Protobuf selection so the compiler can match the linked runtime. Subprocesses
 use `execvp`; Fory's Python must be the interpreter containing its compiler
-package. `./build.py setup` installs that interpreter in a dedicated venv.
+package. `bash scripts/install-dependencies.sh --toolchain clang-glibc` installs that interpreter in a dedicated venv.
 Apache Fory's installed Python compiler package supplies the FDL AST and C++ type
 resolver; no source-text regular expressions determine service declarations.
 Fory native message headers reside in `generated/cpp/`.

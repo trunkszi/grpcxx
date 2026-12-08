@@ -1,0 +1,3 @@
+Checks: '-*,clang-analyzer-*,bugprone-use-after-move'
+WarningsAsErrors: '*'
+HeaderFilterRegex: '^.*/(src|tests|examples|benches)/.*$'

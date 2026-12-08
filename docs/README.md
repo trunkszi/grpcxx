@@ -7,7 +7,7 @@ repository's root CMake build.
 | --- | --- |
 | [API reference](api.md) | Headers, public types, ownership, and progress rules |
 | [Contract generation](protoc-gen-grpcxx.md) | Protobuf, Apache Fory, and Cap'n Proto schema tools |
-| [Development CLI](../scripts/cli/README.md) | Presets, build, CTest, benchmarks, formatting, and setup |
+| [Development CLI](../README.md#build--verification) | Presets, build, CTest, benchmarks, formatting, and setup |
 | [Examples](../examples/) | Complete contracts and runnable compositions |
 
 ## Execution and lifecycle

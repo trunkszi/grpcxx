@@ -280,7 +280,7 @@ if (GRPCXX_BUILD_BENCHMARKS)
 			benchmark::benchmark
 			grpcxx::framing
 	)
-	# build.py invokes the benchmark from build/<preset>/bin.
+	# ./do invokes the benchmark from build/<preset>/bin.
 	set_target_properties(bench_aligned_framing
 		PROPERTIES
 			RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin
