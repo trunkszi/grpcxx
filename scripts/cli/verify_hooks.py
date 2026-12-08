@@ -8,6 +8,7 @@ from .toolchains import get_toolchain_root
 from .utils import get_build_concurrency, list_ninja_targets, prepare_build_environment
 
 _TARGET = "grpcxx-transport-codegen"
+_GATES = ("all", "asm", "codegen", "size", "tier1")
 _OBJECTS = frozenset(
     {
         "h2_client_session.cc.o",
@@ -101,8 +102,10 @@ def _audit_object(out, tools, obj, include_size):
 
 def grpcxx_verify_hook(request: VerifyRequest) -> VerifyGateResult:
     """Build an explicit transport audit target and inspect its native objects."""
-    if request.gate not in {"tier1", "codegen", "all", "asm", "size"}:
-        raise ValueError(f"Unknown grpcxx verification gate: {request.gate}")
+    if request.gate not in _GATES:
+        raise ValueError(
+            f"Unknown grpcxx verification gate: {request.gate}; choose {', '.join(_GATES)}"
+        )
     available = _TARGET in dict(list_ninja_targets(request.build_dir))
     summary = {"targets": (_TARGET,) if available else ()}
     directory = str(request.build_dir)
