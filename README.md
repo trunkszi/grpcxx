@@ -120,6 +120,6 @@ target_link_libraries(app PRIVATE grpcxx::grpcxx)
 | `examples/tls_and_compression` | `tls_and_compression` | TLS 1.3 (`h2` ALPN) and multi-algorithm message compression |
 | `examples/task_service` | `task_service` | End-to-end deferred unary calls, streaming, cancellation, and graceful drain |
 
-Benchmark targets (`./do bench -t <target>`): `bench_aligned_framing`, `bench_service_router`, `bench_codecs` (`bench_multi_codec`), `bench_compression`, and `bench_rpc_pipeline`.
+Benchmark targets (`./do bench -t <target>`): `bench_aligned_framing`, `bench_service_router`, `bench_multi_codec`, `bench_compression`, and `bench_rpc_pipeline`.
 
 See [docs/README.md](docs/README.md), [docs/api.md](docs/api.md), and [docs/protoc-gen-grpcxx.md](docs/protoc-gen-grpcxx.md) for detailed API documentation.

@@ -125,6 +125,15 @@ def test_transport_audit_requires_native_evidence(tmp_path, monkeypatch, bad):
         assert len(verify_hooks.grpcxx_verify_hook(req).artifacts) == 9
 
 
+def test_unknown_gate_lists_legal_names(tmp_path):
+    request = VerifyRequest(REPOSITORY, tmp_path, "clang-glibc-debug", "unknown")
+    with pytest.raises(ValueError) as error:
+        verify_hooks.grpcxx_verify_hook(request)
+    assert str(error.value) == (
+        "Unknown grpcxx verification gate: unknown; choose all, asm, codegen, size, tier1"
+    )
+
+
 def test_nonempty_partial_overlay_is_preserved(tmp_path):
     overlay = tmp_path / "overlay"
     upstream = tmp_path / "vcpkg-root/ports"

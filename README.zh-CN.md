@@ -120,6 +120,6 @@ target_link_libraries(app PRIVATE grpcxx::grpcxx)
 | `examples/tls_and_compression` | `tls_and_compression` | TLS 1.3（`h2` ALPN）与多算法消息压缩 |
 | `examples/task_service` | `task_service` | 端到端延迟一元调用、流式推送、取消与优雅排空 |
 
-基准测试目标（`./do bench -t <target>`）：`bench_aligned_framing`、`bench_service_router`、`bench_codecs`（`bench_multi_codec`）、`bench_compression` 与 `bench_rpc_pipeline`。
+基准测试目标（`./do bench -t <target>`）：`bench_aligned_framing`、`bench_service_router`、`bench_multi_codec`、`bench_compression` 与 `bench_rpc_pipeline`。
 
 更多接口说明参见 [docs/README.md](docs/README.md)、[docs/api.md](docs/api.md) 与 [docs/protoc-gen-grpcxx.md](docs/protoc-gen-grpcxx.md)。

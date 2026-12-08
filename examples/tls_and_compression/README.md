@@ -14,7 +14,7 @@ preset and the compression and AWS-LC dependencies:
 ```sh
 ./do --help
 ./do build -t tls_and_compression
-./do test -L '^tls$'
+./do test -L '^sockets_tls$'
 ./do test -L '^compression$'
 ./do bench -t bench_compression
 ./build/clang-glibc-release/bin/tls_and_compression
