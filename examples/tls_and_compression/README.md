@@ -12,16 +12,16 @@ Use the root uv-managed CLI with a configured reflection-capable C++26
 preset and the compression and AWS-LC dependencies:
 
 ```sh
-./build.py --help
-./build.py build -t tls_and_compression
-./build.py test --label tls
-./build.py test --label compression
-./build.py bench -t bench_compression
-./build/gcc-glibc/bin/tls_and_compression
+./do --help
+./do build -t tls_and_compression
+./do test -L '^tls$'
+./do test -L '^compression$'
+./do bench -t bench_compression
+./build/clang-glibc-release/bin/tls_and_compression
 ```
 
 The example consumes the canonical core and framing sources under `src/`.
-See the [CLI guide](../../scripts/cli/README.md) for tool setup and preset
+See the [CLI guide](../../README.md#build--verification) for tool setup and preset
 selection.
 
 ## Compression and TLS boundaries

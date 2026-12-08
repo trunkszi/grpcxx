@@ -33,10 +33,10 @@ Use the root uv-managed CLI with the reflection compiler and enabled codec
 dependencies configured by its preset:
 
 ```sh
-./build.py --help
-./build.py build -t multi_codec_showcase
-./build.py test --filter multi_codec_showcase
-./build/gcc-glibc/bin/multi_codec_showcase
+./do --help
+./do build -t multi_codec_showcase
+./do test -R '^integration\.example\.codec\.multi_codec_showcase$'
+./build/clang-glibc-release/bin/multi_codec_showcase
 ```
 
 The root build includes this example when `GRPCXX_BUILD_EXAMPLES=ON`.

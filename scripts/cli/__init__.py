@@ -1,3 +1,3 @@
-"""grpcxx build, test, benchmark, and development CLI."""
+"""Shared development commands."""
 
-__version__ = "1.0.0"
+__all__: tuple[str, ...] = ()

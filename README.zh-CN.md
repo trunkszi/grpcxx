@@ -76,22 +76,22 @@ struct EchoHandlers {
 需要 CMake >= 4.0、Ninja、支持 `io_uring` 的 Linux `x86_64` 环境，以及支持 P2996 反射与 P3394 注解的 C++26 编译器（GCC 16 `-freflection` 或 Clang P2996 `-freflection-latest`）。依赖通过 vcpkg Manifest 模式解析，overlay 端口目录为 `VCPKG_OVERLAY_PORTS=$HOME/.local/vcpkg`。
 
 ```sh
-./build.py --help
-./build.py setup --help
-./build.py build
-./build.py test
-./build.py bench
-./build.py format --check src
+./do --help
+./do setup --help
+./do build -t test_core_types
+./do test -t test_core_types
+./do bench -t bench_aligned_framing
+./do format --check src
 ```
 
 | CMake Preset | 说明 |
 | --- | --- |
-| `gcc-glibc` | GCC 16 反射工具链（默认） |
-| `gcc-asan` | GCC 16 + AddressSanitizer 与 UndefinedBehaviorSanitizer |
-| `clang-glibc` | Clang P2996 反射工具链（`libc++`） |
-| `clang-asan` | Clang P2996 + AddressSanitizer 与 UndefinedBehaviorSanitizer |
-| `gcc-musl` | GCC 16 / musl 反射工具链 |
-| `clang-musl` | Clang P2996 / musl 反射工具链 |
+| `gcc-glibc-debug` / `gcc-glibc-release` | GCC 16 反射工具链 |
+| `gcc-glibc-asan-ubsan` | GCC 16 + AddressSanitizer 与 UndefinedBehaviorSanitizer |
+| `clang-glibc-debug` / `clang-glibc-release` | Clang P2996 反射工具链（`libc++`） |
+| `clang-glibc-asan-ubsan` | Clang P2996 + AddressSanitizer 与 UndefinedBehaviorSanitizer |
+| `gcc-musl-debug` / `gcc-musl-release` | GCC 16 / musl 反射工具链 |
+| `clang-musl-debug` / `clang-musl-release` | Clang P2996 / musl 反射工具链 |
 
 ## CMake / vcpkg 集成
 
@@ -120,6 +120,6 @@ target_link_libraries(app PRIVATE grpcxx::grpcxx)
 | `examples/tls_and_compression` | `tls_and_compression` | TLS 1.3（`h2` ALPN）与多算法消息压缩 |
 | `examples/task_service` | `task_service` | 端到端延迟一元调用、流式推送、取消与优雅排空 |
 
-基准测试目标（`./build.py bench -t <target>`）：`bench_aligned_framing`、`bench_service_router`、`bench_codecs`（`bench_multi_codec`）、`bench_compression` 与 `bench_rpc_pipeline`。
+基准测试目标（`./do bench -t <target>`）：`bench_aligned_framing`、`bench_service_router`、`bench_codecs`（`bench_multi_codec`）、`bench_compression` 与 `bench_rpc_pipeline`。
 
 更多接口说明参见 [docs/README.md](docs/README.md)、[docs/api.md](docs/api.md) 与 [docs/protoc-gen-grpcxx.md](docs/protoc-gen-grpcxx.md)。

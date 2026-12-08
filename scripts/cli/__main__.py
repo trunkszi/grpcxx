@@ -1,41 +1,66 @@
-"""Launch from the repository root and insert the default build subcommand."""
+"""Run the shared CLI and keep machine output to a single JSON result."""
 
-import os
+import io
 import sys
+from contextlib import redirect_stdout
 
-from .config import PROJECT_ROOT
+from typer.core import TyperGroup
+from typer.main import get_command
 
-KNOWN_COMMANDS = {"build", "test", "bench", "clean", "format", "tidy", "setup"}
-GLOBAL_TERMINAL_FLAGS = {"--version", "-V", "--help", "-h"}
-GLOBAL_VALUE_OPTIONS = {"--format", "-f", "--preset", "--compiler", "-c", "--jobs", "-j"}
+from .app import app, register
+from .output import CommandFailure, Output, OutputFormat
 
 
-def _with_default_command(argv: list[str]) -> list[str]:
-    """Keep global options before the inserted command and build options after it."""
+def _global_options(args):
     index = 0
-    while index < len(argv):
-        token = argv[index]
-        if token in GLOBAL_TERMINAL_FLAGS:
-            return argv
-        if token in GLOBAL_VALUE_OPTIONS:
+    machine = False
+    while index < len(args):
+        option = args[index]
+        if option in ("--format", "-f") and index + 1 < len(args):
+            machine = args[index + 1] == "json"
             index += 2
-        elif any(token.startswith(option + "=") for option in GLOBAL_VALUE_OPTIONS) or token in {"-v", "--verbose"}:
+        elif option.startswith("--format="):
+            machine = option == "--format=json"
+            index += 1
+        elif option in ("--verbose", "-v"):
             index += 1
         else:
             break
-    if index < len(argv) and argv[index] in KNOWN_COMMANDS:
-        return argv
-    return [*argv[:index], "build", *argv[index:]]
+    return index, machine
 
 
-def main() -> None:
-    """Resolve the CLI package independently of uv's project-root working directory."""
-    from .app import app
-
-    os.chdir(PROJECT_ROOT)
-    sys.argv = [sys.argv[0], *_with_default_command(sys.argv[1:])]
-    app(prog_name="build.py")
+def run() -> int:
+    register()
+    command = get_command(app)
+    args = sys.argv[1:]
+    index, machine = _global_options(args)
+    if (
+        index < len(args)
+        and args[index].startswith("-")
+        and args[index] not in ("-h", "--help", "-V", "--version")
+    ):
+        args.insert(index, "build")
+    out = Output(OutputFormat.json if machine else OutputFormat.text)
+    stream = io.StringIO() if machine else sys.stdout
+    code = 0
+    with redirect_stdout(stream):
+        try:
+            assert isinstance(command, TyperGroup)
+            result = command.main(
+                args=args, prog_name="do", standalone_mode=False, obj=out
+            )
+            if isinstance(result, int):
+                code = result
+        except KeyboardInterrupt:
+            out.emit("error", "Interrupted")
+            code = 130
+        except Exception as exc:  # noqa: BLE001 - CLI must emit one error envelope.
+            out.emit("error", str(exc))
+            code = exc.code if isinstance(exc, CommandFailure) and exc.code > 0 else 1
+    if machine and stream.getvalue():
+        out.info(stream.getvalue().rstrip())
+    return out.finish(code)
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(run())

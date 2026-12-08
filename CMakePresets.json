@@ -147,6 +147,208 @@
         "PROTOC": "${sourceDir}/build/clang-asan/vcpkg_installed/x64-linux-gcc-glibc/tools/protobuf/protoc",
         "PATH": "${sourceDir}/build/clang-asan/vcpkg_installed/x64-linux-gcc-glibc/tools/protobuf:${sourceDir}/build/clang-asan/vcpkg_installed/x64-linux-gcc-glibc/tools/capnproto:$penv{PATH}"
       }
+    },
+    {
+      "name": "gcc-glibc-debug",
+      "inherits": "vcpkg-base",
+      "displayName": "gcc-glibc-debug",
+      "binaryDir": "${sourceDir}/build/gcc-glibc-debug",
+      "cacheVariables": {
+        "VCPKG_TARGET_TRIPLET": "x64-linux-gcc-glibc",
+        "VCPKG_CHAINLOAD_TOOLCHAIN_FILE": "${sourceDir}/cmake/toolchain/gcc-glibc.cmake",
+        "VCPKG_INSTALLED_DIR": "${sourceDir}/build/gcc-glibc-debug/vcpkg_installed",
+        "VCPKG_MANIFEST_FEATURES": "tests;full;codec-fory;benchmarks",
+        "CMAKE_BUILD_TYPE": "Debug"
+      },
+      "environment": {
+        "TMPDIR": "${sourceDir}/build/gcc-glibc-debug/tmp",
+        "TMP": "${sourceDir}/build/gcc-glibc-debug/tmp",
+        "TEMP": "${sourceDir}/build/gcc-glibc-debug/tmp",
+        "PROTOC": "${sourceDir}/build/gcc-glibc-debug/vcpkg_installed/x64-linux-gcc-glibc/tools/protobuf/protoc",
+        "PATH": "${sourceDir}/build/gcc-glibc-debug/vcpkg_installed/x64-linux-gcc-glibc/tools/protobuf:${sourceDir}/build/gcc-glibc-debug/vcpkg_installed/x64-linux-gcc-glibc/tools/capnproto:$penv{PATH}"
+      }
+    },
+    {
+      "name": "gcc-glibc-release",
+      "inherits": "vcpkg-base",
+      "displayName": "gcc-glibc-release",
+      "binaryDir": "${sourceDir}/build/gcc-glibc-release",
+      "cacheVariables": {
+        "VCPKG_TARGET_TRIPLET": "x64-linux-gcc-glibc",
+        "VCPKG_CHAINLOAD_TOOLCHAIN_FILE": "${sourceDir}/cmake/toolchain/gcc-glibc.cmake",
+        "VCPKG_INSTALLED_DIR": "${sourceDir}/build/gcc-glibc-release/vcpkg_installed",
+        "VCPKG_MANIFEST_FEATURES": "tests;full;codec-fory;benchmarks",
+        "CMAKE_BUILD_TYPE": "Release"
+      },
+      "environment": {
+        "TMPDIR": "${sourceDir}/build/gcc-glibc-release/tmp",
+        "TMP": "${sourceDir}/build/gcc-glibc-release/tmp",
+        "TEMP": "${sourceDir}/build/gcc-glibc-release/tmp",
+        "PROTOC": "${sourceDir}/build/gcc-glibc-release/vcpkg_installed/x64-linux-gcc-glibc/tools/protobuf/protoc",
+        "PATH": "${sourceDir}/build/gcc-glibc-release/vcpkg_installed/x64-linux-gcc-glibc/tools/protobuf:${sourceDir}/build/gcc-glibc-release/vcpkg_installed/x64-linux-gcc-glibc/tools/capnproto:$penv{PATH}"
+      }
+    },
+    {
+      "name": "clang-glibc-debug",
+      "inherits": "vcpkg-base",
+      "displayName": "clang-glibc-debug",
+      "binaryDir": "${sourceDir}/build/clang-glibc-debug",
+      "cacheVariables": {
+        "VCPKG_TARGET_TRIPLET": "x64-linux-clang-glibc",
+        "VCPKG_CHAINLOAD_TOOLCHAIN_FILE": "${sourceDir}/cmake/toolchain/clang-glibc.cmake",
+        "VCPKG_INSTALLED_DIR": "${sourceDir}/build/clang-glibc-debug/vcpkg_installed",
+        "VCPKG_MANIFEST_FEATURES": "tests;full;codec-fory;benchmarks",
+        "CMAKE_BUILD_TYPE": "Debug"
+      },
+      "environment": {
+        "TMPDIR": "${sourceDir}/build/clang-glibc-debug/tmp",
+        "TMP": "${sourceDir}/build/clang-glibc-debug/tmp",
+        "TEMP": "${sourceDir}/build/clang-glibc-debug/tmp",
+        "PROTOC": "${sourceDir}/build/clang-glibc-debug/vcpkg_installed/x64-linux-gcc-glibc/tools/protobuf/protoc",
+        "PATH": "${sourceDir}/build/clang-glibc-debug/vcpkg_installed/x64-linux-gcc-glibc/tools/protobuf:${sourceDir}/build/clang-glibc-debug/vcpkg_installed/x64-linux-gcc-glibc/tools/capnproto:$penv{PATH}"
+      }
+    },
+    {
+      "name": "clang-glibc-release",
+      "inherits": "vcpkg-base",
+      "displayName": "clang-glibc-release",
+      "binaryDir": "${sourceDir}/build/clang-glibc-release",
+      "cacheVariables": {
+        "VCPKG_TARGET_TRIPLET": "x64-linux-clang-glibc",
+        "VCPKG_CHAINLOAD_TOOLCHAIN_FILE": "${sourceDir}/cmake/toolchain/clang-glibc.cmake",
+        "VCPKG_INSTALLED_DIR": "${sourceDir}/build/clang-glibc-release/vcpkg_installed",
+        "VCPKG_MANIFEST_FEATURES": "tests;full;codec-fory;benchmarks",
+        "CMAKE_BUILD_TYPE": "Release"
+      },
+      "environment": {
+        "TMPDIR": "${sourceDir}/build/clang-glibc-release/tmp",
+        "TMP": "${sourceDir}/build/clang-glibc-release/tmp",
+        "TEMP": "${sourceDir}/build/clang-glibc-release/tmp",
+        "PROTOC": "${sourceDir}/build/clang-glibc-release/vcpkg_installed/x64-linux-gcc-glibc/tools/protobuf/protoc",
+        "PATH": "${sourceDir}/build/clang-glibc-release/vcpkg_installed/x64-linux-gcc-glibc/tools/protobuf:${sourceDir}/build/clang-glibc-release/vcpkg_installed/x64-linux-gcc-glibc/tools/capnproto:$penv{PATH}"
+      }
+    },
+    {
+      "name": "gcc-musl-debug",
+      "inherits": "vcpkg-base",
+      "displayName": "gcc-musl-debug",
+      "binaryDir": "${sourceDir}/build/gcc-musl-debug",
+      "cacheVariables": {
+        "VCPKG_TARGET_TRIPLET": "x64-linux-gcc-musl",
+        "VCPKG_CHAINLOAD_TOOLCHAIN_FILE": "${sourceDir}/cmake/toolchain/gcc-musl.cmake",
+        "VCPKG_INSTALLED_DIR": "${sourceDir}/build/gcc-musl-debug/vcpkg_installed",
+        "VCPKG_MANIFEST_FEATURES": "tests;full;codec-fory;benchmarks",
+        "CMAKE_BUILD_TYPE": "Debug"
+      },
+      "environment": {
+        "TMPDIR": "${sourceDir}/build/gcc-musl-debug/tmp",
+        "TMP": "${sourceDir}/build/gcc-musl-debug/tmp",
+        "TEMP": "${sourceDir}/build/gcc-musl-debug/tmp",
+        "PROTOC": "${sourceDir}/build/gcc-musl-debug/vcpkg_installed/x64-linux-gcc-glibc/tools/protobuf/protoc",
+        "PATH": "${sourceDir}/build/gcc-musl-debug/vcpkg_installed/x64-linux-gcc-glibc/tools/protobuf:${sourceDir}/build/gcc-musl-debug/vcpkg_installed/x64-linux-gcc-glibc/tools/capnproto:$penv{PATH}"
+      }
+    },
+    {
+      "name": "gcc-musl-release",
+      "inherits": "vcpkg-base",
+      "displayName": "gcc-musl-release",
+      "binaryDir": "${sourceDir}/build/gcc-musl-release",
+      "cacheVariables": {
+        "VCPKG_TARGET_TRIPLET": "x64-linux-gcc-musl",
+        "VCPKG_CHAINLOAD_TOOLCHAIN_FILE": "${sourceDir}/cmake/toolchain/gcc-musl.cmake",
+        "VCPKG_INSTALLED_DIR": "${sourceDir}/build/gcc-musl-release/vcpkg_installed",
+        "VCPKG_MANIFEST_FEATURES": "tests;full;codec-fory;benchmarks",
+        "CMAKE_BUILD_TYPE": "Release"
+      },
+      "environment": {
+        "TMPDIR": "${sourceDir}/build/gcc-musl-release/tmp",
+        "TMP": "${sourceDir}/build/gcc-musl-release/tmp",
+        "TEMP": "${sourceDir}/build/gcc-musl-release/tmp",
+        "PROTOC": "${sourceDir}/build/gcc-musl-release/vcpkg_installed/x64-linux-gcc-glibc/tools/protobuf/protoc",
+        "PATH": "${sourceDir}/build/gcc-musl-release/vcpkg_installed/x64-linux-gcc-glibc/tools/protobuf:${sourceDir}/build/gcc-musl-release/vcpkg_installed/x64-linux-gcc-glibc/tools/capnproto:$penv{PATH}"
+      }
+    },
+    {
+      "name": "clang-musl-debug",
+      "inherits": "vcpkg-base",
+      "displayName": "clang-musl-debug",
+      "binaryDir": "${sourceDir}/build/clang-musl-debug",
+      "cacheVariables": {
+        "VCPKG_TARGET_TRIPLET": "x64-linux-clang-musl",
+        "VCPKG_CHAINLOAD_TOOLCHAIN_FILE": "${sourceDir}/cmake/toolchain/clang-musl.cmake",
+        "VCPKG_INSTALLED_DIR": "${sourceDir}/build/clang-musl-debug/vcpkg_installed",
+        "VCPKG_MANIFEST_FEATURES": "tests;full;codec-fory;benchmarks",
+        "CMAKE_BUILD_TYPE": "Debug"
+      },
+      "environment": {
+        "TMPDIR": "${sourceDir}/build/clang-musl-debug/tmp",
+        "TMP": "${sourceDir}/build/clang-musl-debug/tmp",
+        "TEMP": "${sourceDir}/build/clang-musl-debug/tmp",
+        "PROTOC": "${sourceDir}/build/clang-musl-debug/vcpkg_installed/x64-linux-gcc-glibc/tools/protobuf/protoc",
+        "PATH": "${sourceDir}/build/clang-musl-debug/vcpkg_installed/x64-linux-gcc-glibc/tools/protobuf:${sourceDir}/build/clang-musl-debug/vcpkg_installed/x64-linux-gcc-glibc/tools/capnproto:$penv{PATH}"
+      }
+    },
+    {
+      "name": "clang-musl-release",
+      "inherits": "vcpkg-base",
+      "displayName": "clang-musl-release",
+      "binaryDir": "${sourceDir}/build/clang-musl-release",
+      "cacheVariables": {
+        "VCPKG_TARGET_TRIPLET": "x64-linux-clang-musl",
+        "VCPKG_CHAINLOAD_TOOLCHAIN_FILE": "${sourceDir}/cmake/toolchain/clang-musl.cmake",
+        "VCPKG_INSTALLED_DIR": "${sourceDir}/build/clang-musl-release/vcpkg_installed",
+        "VCPKG_MANIFEST_FEATURES": "tests;full;codec-fory;benchmarks",
+        "CMAKE_BUILD_TYPE": "Release"
+      },
+      "environment": {
+        "TMPDIR": "${sourceDir}/build/clang-musl-release/tmp",
+        "TMP": "${sourceDir}/build/clang-musl-release/tmp",
+        "TEMP": "${sourceDir}/build/clang-musl-release/tmp",
+        "PROTOC": "${sourceDir}/build/clang-musl-release/vcpkg_installed/x64-linux-gcc-glibc/tools/protobuf/protoc",
+        "PATH": "${sourceDir}/build/clang-musl-release/vcpkg_installed/x64-linux-gcc-glibc/tools/protobuf:${sourceDir}/build/clang-musl-release/vcpkg_installed/x64-linux-gcc-glibc/tools/capnproto:$penv{PATH}"
+      }
+    },
+    {
+      "name": "gcc-glibc-asan-ubsan",
+      "inherits": "vcpkg-base",
+      "displayName": "gcc-glibc-asan-ubsan",
+      "binaryDir": "${sourceDir}/build/gcc-glibc-asan-ubsan",
+      "cacheVariables": {
+        "VCPKG_TARGET_TRIPLET": "x64-linux-gcc-glibc-asan",
+        "VCPKG_CHAINLOAD_TOOLCHAIN_FILE": "${sourceDir}/cmake/toolchain/gcc-glibc.cmake",
+        "VCPKG_INSTALLED_DIR": "${sourceDir}/build/gcc-glibc-asan-ubsan/vcpkg_installed",
+        "VCPKG_MANIFEST_FEATURES": "tests;full;codec-fory;benchmarks",
+        "CMAKE_PROJECT_INCLUDE": "${sourceDir}/cmake/asan-consumer-flags.cmake",
+        "CMAKE_BUILD_TYPE": "Debug"
+      },
+      "environment": {
+        "TMPDIR": "${sourceDir}/build/gcc-glibc-asan-ubsan/tmp",
+        "TMP": "${sourceDir}/build/gcc-glibc-asan-ubsan/tmp",
+        "TEMP": "${sourceDir}/build/gcc-glibc-asan-ubsan/tmp",
+        "PROTOC": "${sourceDir}/build/gcc-glibc-asan-ubsan/vcpkg_installed/x64-linux-gcc-glibc/tools/protobuf/protoc",
+        "PATH": "${sourceDir}/build/gcc-glibc-asan-ubsan/vcpkg_installed/x64-linux-gcc-glibc/tools/protobuf:${sourceDir}/build/gcc-glibc-asan-ubsan/vcpkg_installed/x64-linux-gcc-glibc/tools/capnproto:$penv{PATH}"
+      }
+    },
+    {
+      "name": "clang-glibc-asan-ubsan",
+      "inherits": "vcpkg-base",
+      "displayName": "clang-glibc-asan-ubsan",
+      "binaryDir": "${sourceDir}/build/clang-glibc-asan-ubsan",
+      "cacheVariables": {
+        "VCPKG_TARGET_TRIPLET": "x64-linux-clang-glibc-asan",
+        "VCPKG_CHAINLOAD_TOOLCHAIN_FILE": "${sourceDir}/cmake/toolchain/clang-glibc.cmake",
+        "VCPKG_INSTALLED_DIR": "${sourceDir}/build/clang-glibc-asan-ubsan/vcpkg_installed",
+        "VCPKG_MANIFEST_FEATURES": "tests;full;codec-fory;benchmarks",
+        "CMAKE_PROJECT_INCLUDE": "${sourceDir}/cmake/asan-consumer-flags.cmake",
+        "CMAKE_BUILD_TYPE": "Debug"
+      },
+      "environment": {
+        "TMPDIR": "${sourceDir}/build/clang-glibc-asan-ubsan/tmp",
+        "TMP": "${sourceDir}/build/clang-glibc-asan-ubsan/tmp",
+        "TEMP": "${sourceDir}/build/clang-glibc-asan-ubsan/tmp",
+        "PROTOC": "${sourceDir}/build/clang-glibc-asan-ubsan/vcpkg_installed/x64-linux-gcc-glibc/tools/protobuf/protoc",
+        "PATH": "${sourceDir}/build/clang-glibc-asan-ubsan/vcpkg_installed/x64-linux-gcc-glibc/tools/protobuf:${sourceDir}/build/clang-glibc-asan-ubsan/vcpkg_installed/x64-linux-gcc-glibc/tools/capnproto:$penv{PATH}"
+      }
     }
   ],
   "buildPresets": [
@@ -227,44 +429,314 @@
         "PROTOC": "${sourceDir}/build/clang-asan/vcpkg_installed/x64-linux-gcc-glibc/tools/protobuf/protoc",
         "PATH": "${sourceDir}/build/clang-asan/vcpkg_installed/x64-linux-gcc-glibc/tools/protobuf:${sourceDir}/build/clang-asan/vcpkg_installed/x64-linux-gcc-glibc/tools/capnproto:$penv{PATH}"
       }
+    },
+    {
+      "name": "gcc-glibc-debug",
+      "configurePreset": "gcc-glibc-debug",
+      "jobs": 4,
+      "environment": {
+        "CCACHE_DIR": "$penv{HOME}/.cache/ccache",
+        "TMPDIR": "${sourceDir}/build/gcc-glibc-debug/tmp",
+        "TMP": "${sourceDir}/build/gcc-glibc-debug/tmp",
+        "TEMP": "${sourceDir}/build/gcc-glibc-debug/tmp",
+        "PROTOC": "${sourceDir}/build/gcc-glibc-debug/vcpkg_installed/x64-linux-gcc-glibc/tools/protobuf/protoc",
+        "PATH": "${sourceDir}/build/gcc-glibc-debug/vcpkg_installed/x64-linux-gcc-glibc/tools/protobuf:${sourceDir}/build/gcc-glibc-debug/vcpkg_installed/x64-linux-gcc-glibc/tools/capnproto:$penv{PATH}"
+      }
+    },
+    {
+      "name": "gcc-glibc-release",
+      "configurePreset": "gcc-glibc-release",
+      "jobs": 4,
+      "environment": {
+        "CCACHE_DIR": "$penv{HOME}/.cache/ccache",
+        "TMPDIR": "${sourceDir}/build/gcc-glibc-release/tmp",
+        "TMP": "${sourceDir}/build/gcc-glibc-release/tmp",
+        "TEMP": "${sourceDir}/build/gcc-glibc-release/tmp",
+        "PROTOC": "${sourceDir}/build/gcc-glibc-release/vcpkg_installed/x64-linux-gcc-glibc/tools/protobuf/protoc",
+        "PATH": "${sourceDir}/build/gcc-glibc-release/vcpkg_installed/x64-linux-gcc-glibc/tools/protobuf:${sourceDir}/build/gcc-glibc-release/vcpkg_installed/x64-linux-gcc-glibc/tools/capnproto:$penv{PATH}"
+      }
+    },
+    {
+      "name": "clang-glibc-debug",
+      "configurePreset": "clang-glibc-debug",
+      "jobs": 4,
+      "environment": {
+        "CCACHE_DIR": "$penv{HOME}/.cache/ccache",
+        "TMPDIR": "${sourceDir}/build/clang-glibc-debug/tmp",
+        "TMP": "${sourceDir}/build/clang-glibc-debug/tmp",
+        "TEMP": "${sourceDir}/build/clang-glibc-debug/tmp",
+        "PROTOC": "${sourceDir}/build/clang-glibc-debug/vcpkg_installed/x64-linux-gcc-glibc/tools/protobuf/protoc",
+        "PATH": "${sourceDir}/build/clang-glibc-debug/vcpkg_installed/x64-linux-gcc-glibc/tools/protobuf:${sourceDir}/build/clang-glibc-debug/vcpkg_installed/x64-linux-gcc-glibc/tools/capnproto:$penv{PATH}"
+      }
+    },
+    {
+      "name": "clang-glibc-release",
+      "configurePreset": "clang-glibc-release",
+      "jobs": 4,
+      "environment": {
+        "CCACHE_DIR": "$penv{HOME}/.cache/ccache",
+        "TMPDIR": "${sourceDir}/build/clang-glibc-release/tmp",
+        "TMP": "${sourceDir}/build/clang-glibc-release/tmp",
+        "TEMP": "${sourceDir}/build/clang-glibc-release/tmp",
+        "PROTOC": "${sourceDir}/build/clang-glibc-release/vcpkg_installed/x64-linux-gcc-glibc/tools/protobuf/protoc",
+        "PATH": "${sourceDir}/build/clang-glibc-release/vcpkg_installed/x64-linux-gcc-glibc/tools/protobuf:${sourceDir}/build/clang-glibc-release/vcpkg_installed/x64-linux-gcc-glibc/tools/capnproto:$penv{PATH}"
+      }
+    },
+    {
+      "name": "gcc-musl-debug",
+      "configurePreset": "gcc-musl-debug",
+      "jobs": 4,
+      "environment": {
+        "CCACHE_DIR": "$penv{HOME}/.cache/ccache",
+        "TMPDIR": "${sourceDir}/build/gcc-musl-debug/tmp",
+        "TMP": "${sourceDir}/build/gcc-musl-debug/tmp",
+        "TEMP": "${sourceDir}/build/gcc-musl-debug/tmp",
+        "PROTOC": "${sourceDir}/build/gcc-musl-debug/vcpkg_installed/x64-linux-gcc-glibc/tools/protobuf/protoc",
+        "PATH": "${sourceDir}/build/gcc-musl-debug/vcpkg_installed/x64-linux-gcc-glibc/tools/protobuf:${sourceDir}/build/gcc-musl-debug/vcpkg_installed/x64-linux-gcc-glibc/tools/capnproto:$penv{PATH}"
+      }
+    },
+    {
+      "name": "gcc-musl-release",
+      "configurePreset": "gcc-musl-release",
+      "jobs": 4,
+      "environment": {
+        "CCACHE_DIR": "$penv{HOME}/.cache/ccache",
+        "TMPDIR": "${sourceDir}/build/gcc-musl-release/tmp",
+        "TMP": "${sourceDir}/build/gcc-musl-release/tmp",
+        "TEMP": "${sourceDir}/build/gcc-musl-release/tmp",
+        "PROTOC": "${sourceDir}/build/gcc-musl-release/vcpkg_installed/x64-linux-gcc-glibc/tools/protobuf/protoc",
+        "PATH": "${sourceDir}/build/gcc-musl-release/vcpkg_installed/x64-linux-gcc-glibc/tools/protobuf:${sourceDir}/build/gcc-musl-release/vcpkg_installed/x64-linux-gcc-glibc/tools/capnproto:$penv{PATH}"
+      }
+    },
+    {
+      "name": "clang-musl-debug",
+      "configurePreset": "clang-musl-debug",
+      "jobs": 4,
+      "environment": {
+        "CCACHE_DIR": "$penv{HOME}/.cache/ccache",
+        "TMPDIR": "${sourceDir}/build/clang-musl-debug/tmp",
+        "TMP": "${sourceDir}/build/clang-musl-debug/tmp",
+        "TEMP": "${sourceDir}/build/clang-musl-debug/tmp",
+        "PROTOC": "${sourceDir}/build/clang-musl-debug/vcpkg_installed/x64-linux-gcc-glibc/tools/protobuf/protoc",
+        "PATH": "${sourceDir}/build/clang-musl-debug/vcpkg_installed/x64-linux-gcc-glibc/tools/protobuf:${sourceDir}/build/clang-musl-debug/vcpkg_installed/x64-linux-gcc-glibc/tools/capnproto:$penv{PATH}"
+      }
+    },
+    {
+      "name": "clang-musl-release",
+      "configurePreset": "clang-musl-release",
+      "jobs": 4,
+      "environment": {
+        "CCACHE_DIR": "$penv{HOME}/.cache/ccache",
+        "TMPDIR": "${sourceDir}/build/clang-musl-release/tmp",
+        "TMP": "${sourceDir}/build/clang-musl-release/tmp",
+        "TEMP": "${sourceDir}/build/clang-musl-release/tmp",
+        "PROTOC": "${sourceDir}/build/clang-musl-release/vcpkg_installed/x64-linux-gcc-glibc/tools/protobuf/protoc",
+        "PATH": "${sourceDir}/build/clang-musl-release/vcpkg_installed/x64-linux-gcc-glibc/tools/protobuf:${sourceDir}/build/clang-musl-release/vcpkg_installed/x64-linux-gcc-glibc/tools/capnproto:$penv{PATH}"
+      }
+    },
+    {
+      "name": "gcc-glibc-asan-ubsan",
+      "configurePreset": "gcc-glibc-asan-ubsan",
+      "jobs": 4,
+      "environment": {
+        "CCACHE_DIR": "$penv{HOME}/.cache/ccache",
+        "TMPDIR": "${sourceDir}/build/gcc-glibc-asan-ubsan/tmp",
+        "TMP": "${sourceDir}/build/gcc-glibc-asan-ubsan/tmp",
+        "TEMP": "${sourceDir}/build/gcc-glibc-asan-ubsan/tmp",
+        "PROTOC": "${sourceDir}/build/gcc-glibc-asan-ubsan/vcpkg_installed/x64-linux-gcc-glibc/tools/protobuf/protoc",
+        "PATH": "${sourceDir}/build/gcc-glibc-asan-ubsan/vcpkg_installed/x64-linux-gcc-glibc/tools/protobuf:${sourceDir}/build/gcc-glibc-asan-ubsan/vcpkg_installed/x64-linux-gcc-glibc/tools/capnproto:$penv{PATH}"
+      }
+    },
+    {
+      "name": "clang-glibc-asan-ubsan",
+      "configurePreset": "clang-glibc-asan-ubsan",
+      "jobs": 4,
+      "environment": {
+        "CCACHE_DIR": "$penv{HOME}/.cache/ccache",
+        "TMPDIR": "${sourceDir}/build/clang-glibc-asan-ubsan/tmp",
+        "TMP": "${sourceDir}/build/clang-glibc-asan-ubsan/tmp",
+        "TEMP": "${sourceDir}/build/clang-glibc-asan-ubsan/tmp",
+        "PROTOC": "${sourceDir}/build/clang-glibc-asan-ubsan/vcpkg_installed/x64-linux-gcc-glibc/tools/protobuf/protoc",
+        "PATH": "${sourceDir}/build/clang-glibc-asan-ubsan/vcpkg_installed/x64-linux-gcc-glibc/tools/protobuf:${sourceDir}/build/clang-glibc-asan-ubsan/vcpkg_installed/x64-linux-gcc-glibc/tools/capnproto:$penv{PATH}"
+      }
     }
   ],
   "testPresets": [
     {
       "name": "gcc-glibc",
       "configurePreset": "gcc-glibc",
-      "output": {"outputOnFailure": true},
-      "execution": {"jobs": 4, "noTestsAction": "error"}
+      "output": {
+        "outputOnFailure": true
+      },
+      "execution": {
+        "jobs": 4,
+        "noTestsAction": "error"
+      }
     },
     {
       "name": "clang-glibc",
       "configurePreset": "clang-glibc",
-      "output": {"outputOnFailure": true},
-      "execution": {"jobs": 4, "noTestsAction": "error"}
+      "output": {
+        "outputOnFailure": true
+      },
+      "execution": {
+        "jobs": 4,
+        "noTestsAction": "error"
+      }
     },
     {
       "name": "gcc-musl",
       "configurePreset": "gcc-musl",
-      "output": {"outputOnFailure": true},
-      "execution": {"jobs": 4, "noTestsAction": "error"}
+      "output": {
+        "outputOnFailure": true
+      },
+      "execution": {
+        "jobs": 4,
+        "noTestsAction": "error"
+      }
     },
     {
       "name": "clang-musl",
       "configurePreset": "clang-musl",
-      "output": {"outputOnFailure": true},
-      "execution": {"jobs": 4, "noTestsAction": "error"}
+      "output": {
+        "outputOnFailure": true
+      },
+      "execution": {
+        "jobs": 4,
+        "noTestsAction": "error"
+      }
     },
     {
       "name": "gcc-asan",
       "configurePreset": "gcc-asan",
-      "output": {"outputOnFailure": true},
-      "execution": {"jobs": 4, "noTestsAction": "error"}
+      "output": {
+        "outputOnFailure": true
+      },
+      "execution": {
+        "jobs": 4,
+        "noTestsAction": "error"
+      }
     },
     {
       "name": "clang-asan",
       "configurePreset": "clang-asan",
-      "output": {"outputOnFailure": true},
-      "execution": {"jobs": 4, "noTestsAction": "error"}
+      "output": {
+        "outputOnFailure": true
+      },
+      "execution": {
+        "jobs": 4,
+        "noTestsAction": "error"
+      }
+    },
+    {
+      "name": "gcc-glibc-debug",
+      "configurePreset": "gcc-glibc-debug",
+      "output": {
+        "outputOnFailure": true
+      },
+      "execution": {
+        "jobs": 4,
+        "noTestsAction": "error"
+      }
+    },
+    {
+      "name": "gcc-glibc-release",
+      "configurePreset": "gcc-glibc-release",
+      "output": {
+        "outputOnFailure": true
+      },
+      "execution": {
+        "jobs": 4,
+        "noTestsAction": "error"
+      }
+    },
+    {
+      "name": "clang-glibc-debug",
+      "configurePreset": "clang-glibc-debug",
+      "output": {
+        "outputOnFailure": true
+      },
+      "execution": {
+        "jobs": 4,
+        "noTestsAction": "error"
+      }
+    },
+    {
+      "name": "clang-glibc-release",
+      "configurePreset": "clang-glibc-release",
+      "output": {
+        "outputOnFailure": true
+      },
+      "execution": {
+        "jobs": 4,
+        "noTestsAction": "error"
+      }
+    },
+    {
+      "name": "gcc-musl-debug",
+      "configurePreset": "gcc-musl-debug",
+      "output": {
+        "outputOnFailure": true
+      },
+      "execution": {
+        "jobs": 4,
+        "noTestsAction": "error"
+      }
+    },
+    {
+      "name": "gcc-musl-release",
+      "configurePreset": "gcc-musl-release",
+      "output": {
+        "outputOnFailure": true
+      },
+      "execution": {
+        "jobs": 4,
+        "noTestsAction": "error"
+      }
+    },
+    {
+      "name": "clang-musl-debug",
+      "configurePreset": "clang-musl-debug",
+      "output": {
+        "outputOnFailure": true
+      },
+      "execution": {
+        "jobs": 4,
+        "noTestsAction": "error"
+      }
+    },
+    {
+      "name": "clang-musl-release",
+      "configurePreset": "clang-musl-release",
+      "output": {
+        "outputOnFailure": true
+      },
+      "execution": {
+        "jobs": 4,
+        "noTestsAction": "error"
+      }
+    },
+    {
+      "name": "gcc-glibc-asan-ubsan",
+      "configurePreset": "gcc-glibc-asan-ubsan",
+      "output": {
+        "outputOnFailure": true
+      },
+      "execution": {
+        "jobs": 4,
+        "noTestsAction": "error"
+      }
+    },
+    {
+      "name": "clang-glibc-asan-ubsan",
+      "configurePreset": "clang-glibc-asan-ubsan",
+      "output": {
+        "outputOnFailure": true
+      },
+      "execution": {
+        "jobs": 4,
+        "noTestsAction": "error"
+      }
     }
   ]
 }

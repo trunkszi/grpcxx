@@ -12,9 +12,9 @@ runtime service implementations.
 Use the repository CLI:
 
 ```sh
-./build.py --help
-./build.py build -t grpcxx-codegen
-./build.py build -t protoc-gen-grpcxx
+./do --help
+./do build -t grpcxx-codegen
+./do build -t protoc-gen-grpcxx
 ```
 
 The tools are emitted under `build/<preset>/bin/`. They require the dependencies
@@ -51,7 +51,7 @@ Compiler resolution is portable across developer machines and CI runners:
 A nonempty environment override wins; otherwise an existing user-local file is
 selected before the PATH fallback. `--protoc` overrides Protobuf's default
 selection. Subprocesses use `execvp` with separate arguments, without a shell.
-`./build.py setup` installs Fory's compiler and Python interpreter in a dedicated
+`bash scripts/install-dependencies.sh --toolchain clang-glibc` installs Fory's compiler and Python interpreter in a dedicated
 venv and links them into `$HOME/.local/bin`.
 
 The [multi-codec showcase](../examples/multi_codec_showcase/) contains three
