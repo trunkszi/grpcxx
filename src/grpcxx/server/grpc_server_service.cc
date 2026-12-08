@@ -33,6 +33,13 @@ bool GrpcServerService::Impl::AdoptAccepted(int fd, uring::Proactor& proactor,
     auto& connection = connections[slot];
     const int one = 1;
     static_cast<void>(::setsockopt(fd, IPPROTO_TCP, TCP_NODELAY, &one, sizeof(one)));
+    connection.socket.emplace(nexora::IoUringSocket::FromRawFd(fd, nexora::SocketWord::OpenWord()));
+    if (!connection.socket->BindProactor(proactor, routes)) {
+      // The socket owns fd, so the accept loop must neither retry nor close it.
+      accepted.reset();
+      connection.socket.reset();
+      return false;
+    }
     if (!connection.scratch) connection.scratch = std::make_unique_for_overwrite<IoScratch>();
     ++connection.generation;
     active = active.set(slot);
@@ -43,8 +50,6 @@ bool GrpcServerService::Impl::AdoptAccepted(int fd, uring::Proactor& proactor,
       connection.session->SetStreamingHandler(&connection, &Impl::Connection::StreamMessage);
     else
       connection.session->SetRequestHandler(&connection, &Impl::Connection::Request);
-    connection.socket.emplace(nexora::IoUringSocket::FromRawFd(fd, nexora::SocketWord::OpenWord()));
-    connection.socket->BindProactor(proactor, routes);
     connection.output_size = connection.output_offset = connection.tx_size = 0;
     connection.accepted_at = connection.last_active_at = now_ns;
     connection.bytes_received = connection.peer_eof_at = 0;
@@ -169,7 +174,7 @@ std::expected<PollResult, Status> GrpcServerService::Pump(PollBudget budget, Mon
       static_cast<void>(::close(fd));
       i.accepted.reset();
       ++progress.socket_events;
-    } else if (i.AdoptAccepted(fd, proactor_, routes_, clock_now)) {
+    } else if (i.AdoptAccepted(fd, proactor_, routes_, clock_now) || !i.accepted) {
       i.accepted.reset();
       ++progress.socket_events;
     } else if (!i.EvictOneForAccept()) {

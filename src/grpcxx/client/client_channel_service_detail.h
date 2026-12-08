@@ -83,10 +83,9 @@ struct ClientChannelService::Impl {
     for (auto& call : calls) call.owner = this;
   }
 
-  static void Resolved(void* context, cares::Result<cares::EndpointList> result) noexcept {
-    auto& self = *static_cast<Impl*>(context);
-    self.query.reset();
-    self.resolution.emplace(std::move(result));
+  void Resolved(cares::Result<cares::EndpointList> result) noexcept {
+    query.reset();
+    resolution.emplace(std::move(result));
   }
 
   void FailActiveCalls(int code) noexcept {

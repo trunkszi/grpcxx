@@ -43,7 +43,7 @@ std::expected<void, Status> ClientChannelService::Start() noexcept {
   if (!impl_->options.target.empty()) {
     auto submitted =
         impl_->resolver->SubmitEndpoints(impl_->options.target, impl_->options.port,
-                                         cares::EndpointsCallback{&Impl::Resolved, impl_.get()});
+                                         cares::EndpointsCallback::bind<&Impl::Resolved>(*impl_));
     if (!submitted) {
       static_cast<void>(routes_.Unregister(this));
       impl_->flags.Set<^^h2_detail::RuntimeFlags::registered>(false);
@@ -91,7 +91,7 @@ std::expected<void, Status> ClientChannelService::ReResolve() noexcept {
   impl_->resolution.reset();
   auto submitted =
       impl_->resolver->SubmitEndpoints(impl_->options.target, impl_->options.port,
-                                       cares::EndpointsCallback{&Impl::Resolved, impl_.get()});
+                                       cares::EndpointsCallback::bind<&Impl::Resolved>(*impl_));
   if (!submitted) return std::unexpected(Status{StatusCode::kUnavailable});
   if (!impl_->resolution) impl_->query = *submitted;
   return {};
