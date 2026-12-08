@@ -110,8 +110,7 @@ std::expected<void, Status> ClientChannelService::Impl::ConnectNext(
       continue;
     }
     socket.emplace(std::move(*opened));
-    socket->BindProactor(ring, routes);
-    if (!socket->SubmitConnect(active_endpoint)) {
+    if (!socket->BindProactor(ring, routes) || !socket->SubmitConnect(active_endpoint)) {
       socket.reset();
       endpoints.MarkFailure(active_endpoint, now_ns);
       continue;
