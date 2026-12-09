@@ -73,7 +73,7 @@ struct EchoHandlers {
 
 ## 构建与验证
 
-需要 CMake >= 4.0、Ninja、支持 `io_uring` 的 Linux `x86_64` 环境，以及支持 P2996 反射与 P3394 注解的 C++26 编译器（GCC 16 `-freflection` 或 Clang P2996 `-freflection-latest`）。依赖通过 vcpkg Manifest 模式解析，overlay 端口目录为 `VCPKG_OVERLAY_PORTS=$HOME/.local/vcpkg`。
+需要 CMake >= 4.0、Ninja、支持 `io_uring` 的 Linux `x86_64` 环境，以及支持 P2996 反射与 P3394 注解的 C++26 编译器（GCC 16 `-freflection` 或 Clang P2996 `-freflection-latest`）。依赖通过 vcpkg Manifest 模式解析，overlay 端口目录为 `VCPKG_OVERLAY_PORTS=$HOME/.local/trunkszi-vcpkg`。
 
 ```sh
 ./do --help

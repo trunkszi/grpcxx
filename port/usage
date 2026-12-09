@@ -1,4 +1,4 @@
-grpcxx provides a runtime-free C++26 gRPC client and server framework. Consumers need CMake >= 4.0 and vcpkg manifest mode with VCPKG_OVERLAY_PORTS set to $HOME/.local/vcpkg.
+grpcxx provides a runtime-free C++26 gRPC client and server framework. Consumers need CMake >= 4.0 and vcpkg manifest mode with VCPKG_OVERLAY_PORTS set to $HOME/.local/trunkszi-vcpkg.
 
     find_package(grpcxx CONFIG REQUIRED)
     target_link_libraries(main PRIVATE grpcxx::grpcxx)

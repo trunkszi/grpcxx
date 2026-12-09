@@ -134,78 +134,99 @@ def test_unknown_gate_lists_legal_names(tmp_path):
     )
 
 
-def test_nonempty_partial_overlay_is_preserved(tmp_path):
-    overlay = tmp_path / "overlay"
-    upstream = tmp_path / "vcpkg-root/ports"
-    for port, body in (
-        ("abseil", "UPSTREAM-ABSEIL\n"),
-        ("protobuf", "UPSTREAM-PROTOBUF\n"),
-        ("c-ares", "UPSTREAM-CARES\n"),
-    ):
-        directory = upstream / port
-        directory.mkdir(parents=True)
-        (directory / "portfile.cmake").write_text(body)
-        (directory / "vcpkg.json").write_text("{}\n")
-    (upstream / "protobuf/vcpkg.json").write_text('{"name":"protobuf"}\n')
-    for port in ("abseil", "protobuf", "c-ares", "fory", "nexora"):
-        directory = overlay / port
-        directory.mkdir(parents=True)
-        (directory / "vcpkg.json").write_text(f"PARTIAL-{port}\n")
+@pytest.mark.parametrize("available", [True, False], ids=["pinned", "missing"])
+def test_public_overlay_snapshot(tmp_path, available):
+    upstream = tmp_path / "upstream"
+    upstream.mkdir()
+    subprocess.run(["git", "init", "--quiet", str(upstream)], check=True)
+    (upstream / "portfile.cmake").write_text("# overlay fixture\n")
+    subprocess.run(["git", "-C", str(upstream), "add", "."], check=True)
+    subprocess.run(
+        [
+            "git",
+            "-C",
+            str(upstream),
+            "-c",
+            "user.name=Test",
+            "-c",
+            "user.email=test@example.invalid",
+            "-c",
+            "commit.gpgsign=false",
+            "commit",
+            "--quiet",
+            "-m",
+            "Add overlay fixture",
+        ],
+        check=True,
+    )
+    pin = subprocess.check_output(
+        ["git", "-C", str(upstream), "rev-parse", "HEAD"], text=True
+    ).strip()
+    if not available:
+        pin = "1" * 40
+
+    config = tmp_path / "gitconfig"
+    config.write_text(
+        f'[url "{upstream.as_uri()}"]\n'
+        "    insteadOf = https://github.com/trunkszi/vcpkg.git\n"
+    )
+    home = tmp_path / "home"
+    private_overlay = home / ".local/vcpkg"
+    private_overlay.mkdir(parents=True)
+    (private_overlay / "sentinel").write_text("preserve\n")
+    cache = tmp_path / "cache"
+    env_file = tmp_path / "github-env"
+    ports_file = tmp_path / "overlay-path"
     script = REPOSITORY / ".github/scripts/setup-ci-deps.sh"
-    env = {**os.environ, "VCPKG_ROOT": str(tmp_path / "vcpkg-root")}
-    command = f"""
-        set -euo pipefail
-        source {json.dumps(str(script))}
-        ensure_abseil_port {json.dumps(str(overlay))}
-        ensure_protobuf_port {json.dumps(str(overlay))}
-        ensure_c_ares_single_thread_port {json.dumps(str(overlay))}
-        ensure_fory_port {json.dumps(str(overlay))}
-        ensure_nexora_port {json.dumps(str(overlay))}
-        ensure_fory_port {json.dumps(str(overlay / "fresh"))}
-    """
     result = subprocess.run(
-        ["bash", "--noprofile", "--norc", "-c", command],
-        env=env,
+        [
+            "bash",
+            "--noprofile",
+            "--norc",
+            "-c",
+            'source "$1"; install_one_toolchain() { :; }; main gcc-glibc',
+            "bash",
+            str(script),
+        ],
+        env={
+            "PATH": os.environ["PATH"],
+            "HOME": str(home),
+            "GIT_CONFIG_GLOBAL": str(config),
+            "GIT_CONFIG_NOSYSTEM": "1",
+            "GITHUB_ENV": str(env_file),
+            "VCPKG_OVERLAY_PORTS_FILE": str(ports_file),
+            "TRUNKSZI_CI_CACHE_DIR": str(cache),
+            "TRUNKSZI_VCPKG_OVERLAY_REF": pin,
+        },
         capture_output=True,
         text=True,
         check=False,
     )
-    assert result.returncode == 0, result.stderr
-    for port in ("abseil", "protobuf", "c-ares", "fory", "nexora"):
-        assert (overlay / port / "vcpkg.json").read_text() == f"PARTIAL-{port}\n"
-        assert not (overlay / port / "portfile.cmake").exists()
-        assert not (overlay / port / port).exists()
-    fresh = overlay / "fresh/fory"
-    assert (fresh / "portfile.cmake").is_file()
-    assert '"name": "fory"' in (fresh / "vcpkg.json").read_text()
-    assert not (fresh / "fory").exists()
 
-
-def test_empty_overlay_directory_is_copied_without_nesting(tmp_path):
-    overlay = tmp_path / "overlay"
-    upstream = tmp_path / "vcpkg-root/ports/abseil"
-    upstream.mkdir(parents=True)
-    (upstream / "portfile.cmake").write_text("PORTFILE\n")
-    (upstream / "vcpkg.json").write_text("JSON\n")
-    (overlay / "abseil").mkdir(parents=True)
-    script = REPOSITORY / ".github/scripts/setup-ci-deps.sh"
-    env = {**os.environ, "VCPKG_ROOT": str(tmp_path / "vcpkg-root")}
-    command = f"""
-        set -euo pipefail
-        source {json.dumps(str(script))}
-        ensure_abseil_port {json.dumps(str(overlay))}
-    """
-    result = subprocess.run(
-        ["bash", "--noprofile", "--norc", "-c", command],
-        env=env,
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    assert result.returncode == 0, result.stderr
-    assert (overlay / "abseil/portfile.cmake").read_text() == "PORTFILE\n"
-    assert (overlay / "abseil/vcpkg.json").read_text() == "JSON\n"
-    assert not (overlay / "abseil/abseil").exists()
+    assert list(private_overlay.iterdir()) == [private_overlay / "sentinel"]
+    assert (private_overlay / "sentinel").read_text() == "preserve\n"
+    snap_root = cache / "vcpkg"
+    snapshot = snap_root / pin
+    assert not list(snap_root.glob(".snapshot.*"))
+    if available:
+        assert result.returncode == 0, result.stderr
+        assert ports_file.read_text() == f"{snapshot}\n"
+        assert env_file.read_text() == f"VCPKG_OVERLAY_PORTS={snapshot}\n"
+        assert (snapshot / "portfile.cmake").read_bytes() == (
+            upstream / "portfile.cmake"
+        ).read_bytes()
+        assert (
+            subprocess.check_output(
+                ["git", "-C", str(snapshot), "rev-parse", "HEAD"], text=True
+            ).strip()
+            == pin
+        )
+    else:
+        assert result.returncode != 0
+        assert f"Unable to check out trunkszi/vcpkg at {pin}" in result.stderr
+        assert not snapshot.exists()
+        assert not ports_file.exists()
+        assert not env_file.exists()
 
 
 def test_existing_fory_venv_is_relinked_without_download(tmp_path):

@@ -1,5 +1,6 @@
 cmake_minimum_required(VERSION 4.0)
 
+include(cmake/GrpcxxEnsureVcpkgOverlay.cmake)
 project(grpcxx VERSION 0.8.0 LANGUAGES C CXX)
 
 option(GRPCXX_BUILD_TESTING "Build grpcxx unit tests" ON)
