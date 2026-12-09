@@ -19,6 +19,7 @@ env:
   FULL_SUITE: ${{ github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.full_suite == true) }}
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: 'true'
   PYTHONDONTWRITEBYTECODE: '1'
+  TRUNKSZI_VCPKG_OVERLAY_REF: "4d97d4fb9d7982095ede2aada30e591dbdb5c546"
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
@@ -135,7 +136,7 @@ jobs:
             ~/.cache/vcpkg/archives
             ~/.cache/ccache
             ~/.local/share/fory-venv
-          key: grpcxx-vcpkg-v1-${{ runner.os }}-${{ runner.arch }}-${{ matrix.preset }}-${{ hashFiles('scripts/install-dependencies.sh', '.github/scripts/setup-ci-deps.sh', 'cmake/toolchain/**', 'cmake/triplets/**', 'vcpkg.json', 'CMakePresets.json') }}
+          key: grpcxx-vcpkg-v1-${{ runner.os }}-${{ runner.arch }}-${{ matrix.preset }}-${{ hashFiles('scripts/install-dependencies.sh', '.github/scripts/setup-ci-deps.sh', '.github/workflows/ci.yaml', 'cmake/toolchain/**', 'cmake/triplets/**', 'vcpkg.json', 'CMakePresets.json') }}
       - name: Install native compiler and dependencies
         run: |
           bash -n scripts/install-dependencies.sh .github/scripts/setup-ci-deps.sh
@@ -190,9 +191,9 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p "build/$BUILD_PRESET/tmp"
-          options=()
+          options=(-DVCPKG_OVERLAY_PORTS="$VCPKG_OVERLAY_PORTS")
           if [[ "$FULL_SUITE" == false ]]; then
-            options=(-DGRPCXX_BUILD_BENCHMARKS=OFF -DGRPCXX_BUILD_EXAMPLES=OFF)
+            options+=(-DGRPCXX_BUILD_BENCHMARKS=OFF -DGRPCXX_BUILD_EXAMPLES=OFF)
           fi
           cmake --preset "$BUILD_PRESET" "${options[@]}"
           cmake --build --preset "$BUILD_PRESET" --parallel 2

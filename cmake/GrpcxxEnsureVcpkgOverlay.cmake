@@ -1,0 +1,70 @@
+if(NOT CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR
+   OR (DEFINED VCPKG_MANIFEST_MODE AND NOT VCPKG_MANIFEST_MODE))
+  return()
+endif()
+
+function(grpcxx_ensure_vcpkg_overlay)
+  set(default_overlay "$ENV{HOME}/.local/trunkszi-vcpkg")
+  set(overlays "${VCPKG_OVERLAY_PORTS}")
+  if(overlays STREQUAL "" OR overlays STREQUAL default_overlay)
+    if(NOT "$ENV{VCPKG_OVERLAY_PORTS}" STREQUAL "")
+      cmake_path(CONVERT "$ENV{VCPKG_OVERLAY_PORTS}" TO_CMAKE_PATH_LIST overlays)
+      set(VCPKG_OVERLAY_PORTS "${overlays}" PARENT_SCOPE)
+    endif()
+  endif()
+
+  if(NOT overlays STREQUAL "" AND NOT overlays STREQUAL default_overlay)
+    foreach(overlay IN LISTS overlays)
+      if(NOT IS_DIRECTORY "${overlay}")
+        message(FATAL_ERROR "vcpkg overlay directory does not exist: ${overlay}")
+      endif()
+    endforeach()
+    return()
+  endif()
+
+  if(NOT DEFINED VCPKG_OVERLAY_PORTS OR VCPKG_OVERLAY_PORTS STREQUAL "")
+    set(VCPKG_OVERLAY_PORTS "${default_overlay}" PARENT_SCOPE)
+  endif()
+  if(IS_DIRECTORY "${default_overlay}")
+    return()
+  endif()
+  if(EXISTS "${default_overlay}" OR IS_SYMLINK "${default_overlay}")
+    message(FATAL_ERROR "vcpkg overlay path is not a directory: ${default_overlay}")
+  endif()
+
+  get_filename_component(overlay_parent "${default_overlay}" DIRECTORY)
+  file(MAKE_DIRECTORY "${overlay_parent}")
+  file(LOCK "${overlay_parent}/.trunkszi-vcpkg.lock" GUARD FUNCTION TIMEOUT 180)
+  if(IS_DIRECTORY "${default_overlay}")
+    return()
+  endif()
+
+  set(sources
+    "https://github.com/trunkszi/vcpkg.git"
+    "git@github.com:trunkszi/vcpkg.git")
+  set(ssh_command "$ENV{GIT_SSH_COMMAND}")
+  if(ssh_command STREQUAL "")
+    set(ssh_command "ssh -o BatchMode=yes")
+  endif()
+  string(RANDOM LENGTH 16 ALPHABET 0123456789abcdef clone_suffix)
+  set(staging "${overlay_parent}/.vcpkg-clone.${clone_suffix}")
+  foreach(source IN LISTS sources)
+    execute_process(
+      COMMAND "${CMAKE_COMMAND}" -E env GIT_TERMINAL_PROMPT=0 "GIT_SSH_COMMAND=${ssh_command}"
+        git clone --quiet -- "${source}" "${staging}"
+      RESULT_VARIABLE clone_status ERROR_VARIABLE clone_error TIMEOUT 180)
+    if(clone_status STREQUAL "0")
+      # Expose the overlay only after its checkout is complete.
+      file(RENAME "${staging}" "${default_overlay}" RESULT publish_status)
+      if(publish_status STREQUAL "0")
+        return()
+      endif()
+      file(REMOVE_RECURSE "${staging}")
+      message(FATAL_ERROR "Cannot install vcpkg overlay at ${default_overlay} (${publish_status})")
+    endif()
+    file(REMOVE_RECURSE "${staging}")
+  endforeach()
+  message(FATAL_ERROR "Cannot clone trunkszi/vcpkg into ${default_overlay} (${clone_status})\n${clone_error}")
+endfunction()
+
+grpcxx_ensure_vcpkg_overlay()

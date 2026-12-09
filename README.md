@@ -73,7 +73,7 @@ See [`examples/cpp26_reflection_unary/main.cc`](examples/cpp26_reflection_unary/
 
 ## Build & Verification
 
-Requires CMake >= 4.0, Ninja, Linux `x86_64` with `io_uring` support, and a C++26 compiler supporting P2996 reflection and P3394 annotations (GCC 16 `-freflection` or Clang P2996 `-freflection-latest`). Dependencies resolve through vcpkg manifest mode with `VCPKG_OVERLAY_PORTS=$HOME/.local/vcpkg`.
+Requires CMake >= 4.0, Ninja, Linux `x86_64` with `io_uring` support, and a C++26 compiler supporting P2996 reflection and P3394 annotations (GCC 16 `-freflection` or Clang P2996 `-freflection-latest`). Dependencies resolve through vcpkg manifest mode with `VCPKG_OVERLAY_PORTS=$HOME/.local/trunkszi-vcpkg`.
 
 ```sh
 ./do --help

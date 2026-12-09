@@ -136,7 +136,7 @@ main() {
         case "$1" in
             --help|-h)
                 echo 'Usage: scripts/install-dependencies.sh [--vcpkg] [--toolchain <gcc-glibc|clang-glibc|gcc-musl|clang-musl>]'
-                echo 'Install CMake >= 4.4.5, vcpkg, the reflection compiler, and missing overlay ports.'
+                echo 'Install CMake >= 4.4.5, vcpkg, the reflection compiler, and the pinned public vcpkg overlay.'
                 return 0 ;;
             --vcpkg) shift ;;
             --toolchain)

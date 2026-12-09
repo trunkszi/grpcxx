@@ -15,7 +15,7 @@
         "CMAKE_EXPORT_COMPILE_COMMANDS": "ON",
         "CMAKE_TOOLCHAIN_FILE": "$penv{HOME}/.vcpkg/scripts/buildsystems/vcpkg.cmake",
         "VCPKG_HOST_TRIPLET": "x64-linux-gcc-glibc",
-        "VCPKG_OVERLAY_PORTS": "$penv{HOME}/.local/vcpkg",
+        "VCPKG_OVERLAY_PORTS": "$penv{HOME}/.local/trunkszi-vcpkg",
         "VCPKG_OVERLAY_TRIPLETS": "${sourceDir}/cmake/triplets",
         "VCPKG_INSTALL_OPTIONS": "--no-print-usage",
         "CMAKE_MAP_IMPORTED_CONFIG_DEBUG": "Release;None;",
