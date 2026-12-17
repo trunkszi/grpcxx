@@ -63,10 +63,39 @@ install_one_toolchain() {
     "$root/bin/$compiler_name" --version | head -n 1
 }
 
+configure_vcpkg_ssh() {
+    local key_content="${VCPKG_DEPLOY_KEY:-}"
+    if [[ -z "$key_content" ]]; then
+        return 1
+    fi
+    mkdir -p "$HOME/.ssh"
+    chmod 700 "$HOME/.ssh"
+    if [[ ! -f "$HOME/.ssh/known_hosts" ]] || ! grep -q '^github\.com ' "$HOME/.ssh/known_hosts"; then
+        ssh-keyscan -t ed25519 github.com >> "$HOME/.ssh/known_hosts" 2>/dev/null
+        chmod 644 "$HOME/.ssh/known_hosts"
+    fi
+    local key_file="$HOME/.ssh/ci_vcpkg_key"
+    printf '%s\n' "$key_content" > "$key_file"
+    chmod 600 "$key_file"
+    if [[ ! -f "$HOME/.ssh/config" ]] || ! grep -q '^Host github-ci-vcpkg$' "$HOME/.ssh/config"; then
+        cat >> "$HOME/.ssh/config" <<EOF
+Host github-ci-vcpkg
+    HostName github.com
+    User git
+    IdentityFile $key_file
+    IdentitiesOnly yes
+    StrictHostKeyChecking yes
+EOF
+        chmod 600 "$HOME/.ssh/config"
+    fi
+    export GIT_SSH_COMMAND="ssh -F $HOME/.ssh/config -o UserKnownHostsFile=$HOME/.ssh/known_hosts -o BatchMode=yes -o ConnectTimeout=15"
+    return 0
+}
+
 resolve_overlay_ports() (
     set -euo pipefail
     local TRUNKSZI_VCPKG_OVERLAY_URL="https://github.com/trunkszi/vcpkg.git"
-    local overlay_ref="${TRUNKSZI_VCPKG_OVERLAY_REF:-4d97d4fb9d7982095ede2aada30e591dbdb5c546}"
+    local overlay_ref="${TRUNKSZI_VCPKG_OVERLAY_REF:-b8cfd4b96924dab2cfd8844246d87daa967da383}"
     if [[ ! "$overlay_ref" =~ ^[0-9a-f]{40}$ ]]; then
         printf 'TRUNKSZI_VCPKG_OVERLAY_REF must be a full lowercase commit SHA: %s\n' "$overlay_ref" >&2
         return 1
@@ -83,12 +112,16 @@ resolve_overlay_ports() (
         return 0
     fi
 
+    local fetch_url="$TRUNKSZI_VCPKG_OVERLAY_URL"
+    if configure_vcpkg_ssh; then
+        fetch_url="git@github-ci-vcpkg:trunkszi/vcpkg.git"
+    fi
     local staging
     staging="$(mktemp -d "$cache_root/.snapshot.XXXXXXXX")"
     trap 'rm -rf -- "$staging"' EXIT
     git -C "$staging" init --quiet
     if ! GIT_TERMINAL_PROMPT=0 git -C "$staging" -c credential.helper= \
-         fetch --quiet --depth 1 -- "$TRUNKSZI_VCPKG_OVERLAY_URL" "$overlay_ref" ||
+         fetch --quiet --depth 1 -- "$fetch_url" "$overlay_ref" ||
        ! git -C "$staging" checkout --quiet --detach "$overlay_ref" ||
        [[ "$(git -C "$staging" rev-parse HEAD)" != "$overlay_ref" ]]; then
         printf 'Unable to check out trunkszi/vcpkg at %s\n' "$overlay_ref" >&2
