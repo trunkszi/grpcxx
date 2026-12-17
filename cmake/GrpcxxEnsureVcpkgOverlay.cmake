@@ -4,7 +4,7 @@ if(NOT CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR
 endif()
 
 function(grpcxx_ensure_vcpkg_overlay)
-  set(default_overlay "$ENV{HOME}/.local/trunkszi-vcpkg")
+  set(default_overlay "$ENV{HOME}/.local/trunkszi/vcpkg")
   set(overlays "${VCPKG_OVERLAY_PORTS}")
   if(overlays STREQUAL "" OR overlays STREQUAL default_overlay)
     if(NOT "$ENV{VCPKG_OVERLAY_PORTS}" STREQUAL "")
@@ -40,8 +40,8 @@ function(grpcxx_ensure_vcpkg_overlay)
   endif()
 
   set(sources
-    "https://github.com/trunkszi/vcpkg.git"
-    "git@github.com:trunkszi/vcpkg.git")
+    "git@github.com:trunkszi/vcpkg.git"
+    "https://github.com/trunkszi/vcpkg.git")
   set(ssh_command "$ENV{GIT_SSH_COMMAND}")
   if(ssh_command STREQUAL "")
     set(ssh_command "ssh -o BatchMode=yes")

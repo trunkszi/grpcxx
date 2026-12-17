@@ -19,7 +19,7 @@ env:
   FULL_SUITE: ${{ github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.full_suite == true) }}
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: 'true'
   PYTHONDONTWRITEBYTECODE: '1'
-  TRUNKSZI_VCPKG_OVERLAY_REF: "4d97d4fb9d7982095ede2aada30e591dbdb5c546"
+  TRUNKSZI_VCPKG_OVERLAY_REF: "b8cfd4b96924dab2cfd8844246d87daa967da383"
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
@@ -138,6 +138,8 @@ jobs:
             ~/.local/share/fory-venv
           key: grpcxx-vcpkg-v1-${{ runner.os }}-${{ runner.arch }}-${{ matrix.preset }}-${{ hashFiles('scripts/install-dependencies.sh', '.github/scripts/setup-ci-deps.sh', '.github/workflows/ci.yaml', 'cmake/toolchain/**', 'cmake/triplets/**', 'vcpkg.json', 'CMakePresets.json') }}
       - name: Install native compiler and dependencies
+        env:
+          VCPKG_DEPLOY_KEY: ${{ secrets.VCPKG_DEPLOY_KEY }}
         run: |
           bash -n scripts/install-dependencies.sh .github/scripts/setup-ci-deps.sh
           bash scripts/install-dependencies.sh --toolchain "$GRPCXX_TOOLCHAIN"
