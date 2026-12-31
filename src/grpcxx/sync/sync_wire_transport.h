@@ -43,9 +43,9 @@ class SyncWireTransport final {
  public:
   SyncWireTransport() noexcept = default;
   SyncWireTransport(const SyncWireTransport&) =
-      delete("SyncWireTransport owns single-owner OS/TLS state; move instead");
+      delete ("SyncWireTransport owns single-owner OS/TLS state; move instead");
   SyncWireTransport& operator=(const SyncWireTransport&) =
-      delete("SyncWireTransport owns single-owner OS/TLS state; move instead");
+      delete ("SyncWireTransport owns single-owner OS/TLS state; move instead");
   SyncWireTransport(SyncWireTransport&&) noexcept = default;
   SyncWireTransport& operator=(SyncWireTransport&&) noexcept = default;
   ~SyncWireTransport() noexcept = default;
@@ -95,7 +95,7 @@ class SyncWireTransport final {
       std::span<const std::byte> data) noexcept;
   [[nodiscard]] std::expected<void, Status> WaitSocket(
       bool want_write, std::chrono::steady_clock::time_point rpc_deadline,
-      bool honor_read_timeout = false) noexcept;
+      bool honor_read_timeout = false, bool want_read = true) noexcept;
 
  private:
   using RawVariant =

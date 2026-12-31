@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <array>
 #include <chrono>
 #include <string>
@@ -88,18 +89,60 @@ RpcStream::State* SynchronousChannel::Impl::Find(std::uint32_t stream_id) noexce
   return nullptr;
 }
 
-std::expected<bool, Status> SynchronousChannel::Impl::PumpOutgoing() noexcept {
+std::expected<bool, Status> SynchronousChannel::Impl::ReplenishWindows() noexcept {
   bool progressed = false;
+  if (conn_unreplenished_recv_bytes >= kWindowReplenishThreshold) {
+    auto updated = h2->SubmitWindowUpdate(0U, conn_unreplenished_recv_bytes);
+    if (!updated) {
+      if (updated.error() == nexora::Error::BufferOverflow()) return progressed;
+      FailAll(MapClientH2Error(updated.error()));
+      return std::unexpected(failure);
+    }
+    conn_unreplenished_recv_bytes = 0U;
+    progressed = true;
+  }
+  for (const auto idx : active_streams_mask | uarch::views::ones) {
+    auto* stream = streams[idx];
+    if (stream == nullptr || stream->IsTerminal() ||
+        stream->unreplenished_recv_bytes < kWindowReplenishThreshold) {
+      continue;
+    }
+    auto updated = h2->SubmitWindowUpdate(stream->id, stream->unreplenished_recv_bytes);
+    if (!updated) {
+      if (updated.error() == nexora::Error::FromProto(nexora::ProtoErrorCode::kHttp2StreamClosed)) {
+        stream->unreplenished_recv_bytes = 0U;
+        continue;
+      }
+      if (updated.error() == nexora::Error::BufferOverflow()) break;
+      AbortStream(*stream, MapClientH2Error(updated.error()), false);
+      if (failure.Ok()) FailAll(MapClientH2Error(updated.error()));
+      return std::unexpected(failure);
+    }
+    stream->unreplenished_recv_bytes = 0U;
+    progressed = true;
+  }
+  return progressed;
+}
+
+std::expected<bool, Status> SynchronousChannel::Impl::PumpOutgoing() noexcept {
+  auto replenished = ReplenishWindows();
+  if (!replenished) return replenished;
+  bool progressed = *replenished;
   for (const auto idx : active_streams_mask | uarch::views::ones) {
     auto* stream = streams[idx];
     if (stream == nullptr || stream->IsTerminal() || stream->EndStreamSubmitted()) continue;
 
     while (!stream->outgoing.empty()) {
+      const auto budget = DataBudget();
+      if (budget == 0uz) break;
       const auto wire_bytes = stream->outgoing.front().WireBytes().subspan(stream->outgoing_offset);
-      const bool finish = (stream->outgoing.size() == 1uz) && stream->RequestEnded();
-      const auto chunk = sync_detail::AsUint8Span(wire_bytes);
+      const auto slice = wire_bytes.first(std::min(wire_bytes.size(), budget));
+      const bool finish = (stream->outgoing.size() == 1uz) && (slice.size() == wire_bytes.size()) &&
+                          stream->RequestEnded();
+      const auto chunk = sync_detail::AsUint8Span(slice);
       auto sent = h2->SubmitData(stream->id, chunk, finish);
       if (uarch::unlikely(!sent.has_value())) {
+        if (sent.error() == nexora::Error::BufferOverflow()) break;
         AbortStream(*stream, MapClientH2Error(sent.error()), false);
         break;
       }
@@ -118,10 +161,12 @@ std::expected<bool, Status> SynchronousChannel::Impl::PumpOutgoing() noexcept {
 
     if (stream->outgoing.empty() && stream->RequestEnded() && !stream->EndStreamSubmitted() &&
         !stream->IsTerminal()) {
-      if (OutputFreeBytes() >= nexora::kHttp2FrameHeaderSize) {
+      if (OutputFreeBytes() >= kDataHeadroomBytes + nexora::kHttp2FrameHeaderSize) {
         auto eof_res = h2->SubmitData(stream->id, {}, true);
         if (uarch::unlikely(!eof_res.has_value())) {
-          AbortStream(*stream, MapClientH2Error(eof_res.error()), false);
+          if (eof_res.error() != nexora::Error::BufferOverflow()) {
+            AbortStream(*stream, MapClientH2Error(eof_res.error()), false);
+          }
         } else {
           stream->meta = stream->meta.with<^^SyncStreamMetaSpec::end_stream_submitted>(true);
           progressed = true;
@@ -217,10 +262,13 @@ void SynchronousChannel::Impl::HandleDataEvent(const nexora::Http2EventView& ev)
     conn_unreplenished_recv_bytes += fc_bytes;
     if (conn_unreplenished_recv_bytes >= kWindowReplenishThreshold) {
       if (auto updated = h2->SubmitWindowUpdate(0U, conn_unreplenished_recv_bytes); !updated) {
-        FailAll(MapClientH2Error(updated.error()));
-        return;
+        if (updated.error() != nexora::Error::BufferOverflow()) {
+          FailAll(MapClientH2Error(updated.error()));
+          return;
+        }
+      } else {
+        conn_unreplenished_recv_bytes = 0U;
       }
-      conn_unreplenished_recv_bytes = 0U;
     }
   }
 
@@ -282,14 +330,17 @@ void SynchronousChannel::Impl::HandleDataEvent(const nexora::Http2EventView& ev)
       if (auto updated = h2->SubmitWindowUpdate(stream->id, stream->unreplenished_recv_bytes);
           !updated) {
         // A later frame in this read can close the stream before its WINDOW_UPDATE is submitted.
-        if (updated.error() !=
+        if (updated.error() ==
             nexora::Error::FromProto(nexora::ProtoErrorCode::kHttp2StreamClosed)) {
+          stream->unreplenished_recv_bytes = 0U;
+        } else if (updated.error() != nexora::Error::BufferOverflow()) {
           AbortStream(*stream, MapClientH2Error(updated.error()), false);
           if (failure.Ok()) FailAll(MapClientH2Error(updated.error()));
           return;
         }
+      } else {
+        stream->unreplenished_recv_bytes = 0U;
       }
-      stream->unreplenished_recv_bytes = 0U;
     }
   }
 
@@ -403,6 +454,42 @@ std::expected<bool, Status> SynchronousChannel::Impl::DrainEvents() noexcept {
   return drained_any;
 }
 
+std::expected<bool, Status> SynchronousChannel::Impl::FeedPendingIngress() noexcept {
+  bool progressed = false;
+  while (rx_pending_offset < rx_pending_size || h2->IsIngressPaused()) {
+    const auto remaining = std::span<const std::byte>{rx_scratch.data() + rx_pending_offset,
+                                                      rx_pending_size - rx_pending_offset};
+    const auto fed = h2->FeedBytes(sync_detail::AsUint8Span(remaining));
+    if (uarch::unlikely(!fed.Ok())) {
+      return std::unexpected(MapClientH2Error(fed.ErrorValue()));
+    }
+    rx_pending_offset += fed.Consumed();
+    if (rx_pending_offset == rx_pending_size) {
+      rx_pending_offset = 0uz;
+      rx_pending_size = 0uz;
+    }
+    if (fed.Consumed() > 0uz) progressed = true;
+    auto drained = DrainEvents();
+    if (!drained) return std::unexpected(std::move(drained.error()));
+    if (uarch::unlikely(!failure.Ok())) return std::unexpected(failure);
+    progressed = progressed || *drained;
+    if (h2->IsIngressPaused()) {
+      auto flushed_mid = FlushWire();
+      if (!flushed_mid) return std::unexpected(std::move(flushed_mid.error()));
+      progressed = progressed || *flushed_mid;
+      if (fed.Consumed() == 0uz && !*drained && !*flushed_mid) {
+        if (h2->PendingOutput().empty() && rx_pending_offset < rx_pending_size) {
+          return std::unexpected(MapClientH2Error(nexora::Error::BufferOverflow()));
+        }
+        break;
+      }
+    } else if (fed.Consumed() == 0uz && !*drained && rx_pending_offset < rx_pending_size) {
+      return std::unexpected(MapClientH2Error(nexora::Error::BufferOverflow()));
+    }
+  }
+  return progressed;
+}
+
 std::expected<bool, Status> SynchronousChannel::Impl::PollStep() noexcept {
   if (uarch::unlikely(IsPolling())) {
     return std::unexpected(
@@ -440,8 +527,13 @@ std::expected<bool, Status> SynchronousChannel::Impl::PollStep() noexcept {
       }
     }
 
+    auto resumed = FeedPendingIngress();
+    if (!resumed) return std::unexpected(std::move(resumed.error()));
+    progressed = progressed || *resumed;
+
     bool saw_eof = false;
     for (std::size_t iter = 0uz; iter < 64uz; ++iter) {
+      if (rx_pending_offset < rx_pending_size || h2->IsIngressPaused()) break;
       auto read_res = transport.ReadSome(rx_scratch);
       if (!read_res) return std::unexpected(std::move(read_res.error()));
       if (read_res->eof != 0U) {
@@ -450,31 +542,11 @@ std::expected<bool, Status> SynchronousChannel::Impl::PollStep() noexcept {
       }
       if (read_res->bytes == 0uz || read_res->would_block != 0U) break;
       progressed = true;
-      const auto bytes_u8 =
-          sync_detail::AsUint8Span(std::span<std::byte>{rx_scratch.data(), read_res->bytes});
-      std::size_t offset = 0uz;
-      while (offset < bytes_u8.size() || h2->IsIngressPaused()) {
-        const auto fed = h2->FeedBytes(bytes_u8.subspan(offset));
-        if (uarch::unlikely(!fed.Ok())) {
-          return std::unexpected(MapClientH2Error(fed.ErrorValue()));
-        }
-        offset += fed.Consumed();
-        auto drained = DrainEvents();
-        if (!drained) return std::unexpected(std::move(drained.error()));
-        if (uarch::unlikely(!failure.Ok())) return std::unexpected(failure);
-        progressed = progressed || *drained;
-        if (h2->IsIngressPaused()) {
-          auto flushed_mid = FlushWire();
-          if (!flushed_mid) return std::unexpected(std::move(flushed_mid.error()));
-          progressed = progressed || *flushed_mid;
-          if (fed.Consumed() == 0uz && !*drained && !*flushed_mid) {
-            if (offset < bytes_u8.size()) {
-              return std::unexpected(MapClientH2Error(nexora::Error::BufferOverflow()));
-            }
-            break;
-          }
-        }
-      }
+      rx_pending_offset = 0uz;
+      rx_pending_size = read_res->bytes;
+      auto fed_step = FeedPendingIngress();
+      if (!fed_step) return std::unexpected(std::move(fed_step.error()));
+      progressed = progressed || *fed_step;
     }
 
     auto drained_tail = DrainEvents();
@@ -552,7 +624,9 @@ std::expected<void, Status> SynchronousChannel::Impl::PollUntilProgress(
   const bool h2_wants_write = OutboundCanProgress(want_write);
   if (transport.NativeHandle() >= 0 && !progress_hook) {
     const bool honor_read = options.read_timeout.count() > 0 || InboundFrameOpen();
-    auto waited = transport.WaitSocket(h2_wants_write, deadline, honor_read);
+    const bool want_read =
+        !h2_wants_write || (rx_pending_offset == rx_pending_size && !h2->IsIngressPaused());
+    auto waited = transport.WaitSocket(h2_wants_write, deadline, honor_read, want_read);
     if (!waited) {
       const bool rpc_expired = std::chrono::steady_clock::now() >= deadline;
       if (h2_wants_write && !rpc_expired) {

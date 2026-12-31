@@ -465,8 +465,8 @@ std::expected<SyncIoOutcome, Status> SyncWireTransport::WriteSome(
 }
 
 std::expected<void, Status> SyncWireTransport::WaitSocket(
-    bool want_write, std::chrono::steady_clock::time_point rpc_deadline,
-    bool honor_read_timeout) noexcept {
+    bool want_write, std::chrono::steady_clock::time_point rpc_deadline, bool honor_read_timeout,
+    bool want_read) noexcept {
   const int fd = NativeHandle();
   if (fd < 0) return {};
   const auto now = std::chrono::steady_clock::now();
@@ -492,7 +492,7 @@ std::expected<void, Status> SyncWireTransport::WaitSocket(
 
   ::pollfd pfd{};
   pfd.fd = fd;
-  pfd.events = static_cast<short>(POLLIN | (want_write ? POLLOUT : 0));
+  pfd.events = static_cast<short>((want_read ? POLLIN : 0) | (want_write ? POLLOUT : 0));
   for (;;) {
     const int rc = ::poll(&pfd, 1, clamped_ms);
     if (rc > 0) return {};
