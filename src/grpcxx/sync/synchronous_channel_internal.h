@@ -131,6 +131,7 @@ struct RpcStream::State final {
 struct SynchronousChannel::Impl final {
   static constexpr std::size_t kMaxSlots = 64uz;
   static constexpr std::size_t kIoBufferBytes = 262144uz;
+  static constexpr std::size_t kDataHeadroomBytes = 16384uz;
   static constexpr std::uint32_t kWindowReplenishThreshold = 32768U;
 
   Impl(sync_detail::SyncWireTransport wire, std::string_view authority_text,
@@ -142,11 +143,19 @@ struct SynchronousChannel::Impl final {
     return used < kIoBufferBytes ? (kIoBufferBytes - used) : 0uz;
   }
 
+  [[nodiscard]] std::size_t DataBudget() const noexcept {
+    const auto free_bytes = OutputFreeBytes();
+    constexpr std::size_t kReserve = kDataHeadroomBytes + nexora::kHttp2FrameHeaderSize;
+    return free_bytes > kReserve ? (free_bytes - kReserve) : 0uz;
+  }
+
   [[nodiscard]] std::expected<void, Status> Initialize() noexcept;
   [[nodiscard]] std::expected<void, Status> CheckOwner() const noexcept;
   [[nodiscard]] RpcStream::State* Find(std::uint32_t stream_id) noexcept;
+  [[nodiscard]] std::expected<bool, Status> ReplenishWindows() noexcept;
   [[nodiscard]] std::expected<bool, Status> PumpOutgoing() noexcept;
   [[nodiscard]] std::expected<bool, Status> FlushWire() noexcept;
+  [[nodiscard]] std::expected<bool, Status> FeedPendingIngress() noexcept;
   [[nodiscard]] std::expected<bool, Status> DrainEvents() noexcept;
   void HandleHeadersEvent(const nexora::Http2EventView& ev) noexcept;
   void HandleTrailersEvent(const nexora::Http2EventView& ev) noexcept;
@@ -181,6 +190,8 @@ struct SynchronousChannel::Impl final {
   std::array<RpcStream::State*, kMaxSlots> streams{};
   std::array<RpcStream*, kMaxSlots> handles{};
   std::array<std::byte, 16384> rx_scratch{};
+  std::size_t rx_pending_offset{0uz};
+  std::size_t rx_pending_size{0uz};
   uarch::Bitmap64 active_streams_mask{};
   uarch::BitWord<SyncChannelRuntimeSpec> runtime_meta{};
   ProgressDelegate progress_hook{};

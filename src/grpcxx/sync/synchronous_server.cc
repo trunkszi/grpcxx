@@ -265,7 +265,13 @@ std::expected<void, Status> SynchronousServer::PollOnce() noexcept {
     }
     if (auto flushed = impl_->FlushWire(); !flushed) return peer_or(std::move(flushed.error()));
 
+    if (auto resumed = impl_->FeedPendingInbound(); uarch::unlikely(!resumed.has_value())) {
+      return resumed;
+    }
+    if (impl_->closed) return {};
+
     for (std::size_t iter = 0uz; iter < 64uz; ++iter) {
+      if (impl_->rx_pending_offset < impl_->rx_pending_size || impl_->h2->IsIngressPaused()) break;
       auto read_res = impl_->transport.ReadSome(impl_->rx_scratch);
       if (!read_res) return peer_or(std::move(read_res.error()));
       if (read_res->eof != 0U) {
@@ -273,9 +279,9 @@ std::expected<void, Status> SynchronousServer::PollOnce() noexcept {
         return {};
       }
       if (read_res->would_block != 0U || read_res->bytes == 0uz) break;
-      const auto bytes_u8 =
-          sync_detail::AsUint8Span(std::span<std::byte>{impl_->rx_scratch.data(), read_res->bytes});
-      if (auto fed = impl_->FeedInboundBytes(bytes_u8); uarch::unlikely(!fed.has_value())) {
+      impl_->rx_pending_offset = 0uz;
+      impl_->rx_pending_size = read_res->bytes;
+      if (auto fed = impl_->FeedPendingInbound(); uarch::unlikely(!fed.has_value())) {
         return fed;
       }
       if (impl_->closed) return {};

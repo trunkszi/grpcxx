@@ -53,6 +53,7 @@ struct ServerStreamMetaSpec {
 struct SynchronousServer::Impl final {
   static constexpr std::size_t kMaxSlots = 64uz;
   static constexpr std::size_t kIoBufferBytes = 262144uz;
+  static constexpr std::size_t kDataHeadroomBytes = 16384uz;
   static constexpr std::uint32_t kWindowReplenishThreshold = 32768U;
 
   struct StreamSlot final {
@@ -101,6 +102,12 @@ struct SynchronousServer::Impl final {
     return used < kIoBufferBytes ? (kIoBufferBytes - used) : 0uz;
   }
 
+  [[nodiscard]] std::size_t DataBudget() const noexcept {
+    const auto free_bytes = OutputFreeBytes();
+    constexpr std::size_t kReserve = kDataHeadroomBytes + nexora::kHttp2FrameHeaderSize;
+    return free_bytes > kReserve ? (free_bytes - kReserve) : 0uz;
+  }
+
   [[nodiscard]] std::expected<void, Status> Initialize() noexcept;
   [[nodiscard]] StreamSlot* Find(std::int32_t id) noexcept;
   void ReleaseSlot(StreamSlot& slot) noexcept;
@@ -109,10 +116,10 @@ struct SynchronousServer::Impl final {
   void CloseOnPeerEof() noexcept;
   [[nodiscard]] static bool IsPeerTransportClosed(const Status& status) noexcept;
   [[nodiscard]] std::expected<void, Status> DrainInbound() noexcept;
-  [[nodiscard]] std::expected<void, Status> FeedInboundBytes(
-      std::span<const std::uint8_t> wire) noexcept;
+  [[nodiscard]] std::expected<void, Status> FeedPendingInbound() noexcept;
   [[nodiscard]] std::expected<void, Status> FinishPeerClose() noexcept;
   [[nodiscard]] std::expected<void, Status> EnsureStarted(StreamSlot& slot) noexcept;
+  [[nodiscard]] std::expected<void, Status> ReplenishWindows() noexcept;
   [[nodiscard]] std::expected<void, Status> PumpOutgoing() noexcept;
   [[nodiscard]] std::expected<void, Status> FlushWire() noexcept;
   void Dispatch(StreamSlot& slot, ServerRequest::Event event,
@@ -127,6 +134,8 @@ struct SynchronousServer::Impl final {
   std::unique_ptr<nexora::Http2Connection> h2{};
   std::array<StreamSlot, kMaxSlots> streams{};
   std::array<std::byte, 16384> rx_scratch{};
+  std::size_t rx_pending_offset{0uz};
+  std::size_t rx_pending_size{0uz};
   uarch::Bitmap64 active_streams_mask{};
   HandlerDelegate handler{};
   HeadersDelegate headers_handler{};

@@ -95,7 +95,7 @@ EOF
 resolve_overlay_ports() (
     set -euo pipefail
     local TRUNKSZI_VCPKG_OVERLAY_URL="https://github.com/trunkszi/vcpkg.git"
-    local overlay_ref="${TRUNKSZI_VCPKG_OVERLAY_REF:-b8cfd4b96924dab2cfd8844246d87daa967da383}"
+    local overlay_ref="${TRUNKSZI_VCPKG_OVERLAY_REF:-d37db33229a5d9d93ca5ccb31b9dce1f2be2c931}"
     if [[ ! "$overlay_ref" =~ ^[0-9a-f]{40}$ ]]; then
         printf 'TRUNKSZI_VCPKG_OVERLAY_REF must be a full lowercase commit SHA: %s\n' "$overlay_ref" >&2
         return 1

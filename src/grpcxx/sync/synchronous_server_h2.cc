@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <array>
 #include <utility>
 
@@ -77,15 +78,19 @@ bool SynchronousServer::Impl::IsPeerTransportClosed(const Status& status) noexce
   return msg.contains("connection closed") || msg.contains("connection reset");
 }
 
-std::expected<void, Status> SynchronousServer::Impl::FeedInboundBytes(
-    std::span<const std::uint8_t> wire) noexcept {
-  std::size_t offset = 0uz;
-  while (offset < wire.size() || h2->IsIngressPaused()) {
-    const auto fed = h2->FeedBytes(wire.subspan(offset));
+std::expected<void, Status> SynchronousServer::Impl::FeedPendingInbound() noexcept {
+  while (rx_pending_offset < rx_pending_size || h2->IsIngressPaused()) {
+    const auto remaining = std::span<const std::byte>{rx_scratch.data() + rx_pending_offset,
+                                                      rx_pending_size - rx_pending_offset};
+    const auto fed = h2->FeedBytes(sync_detail::AsUint8Span(remaining));
     if (uarch::unlikely(!fed.Ok())) {
       return std::unexpected(MapSrvH2Error(fed.ErrorValue()));
     }
-    offset += fed.Consumed();
+    rx_pending_offset += fed.Consumed();
+    if (rx_pending_offset == rx_pending_size) {
+      rx_pending_offset = 0uz;
+      rx_pending_size = 0uz;
+    }
     const bool had_events = h2->PeekEventView().has_value();
     DrainEvents();
     if (uarch::unlikely(!fatal_error.Ok())) return std::unexpected(fatal_error);
@@ -98,28 +103,33 @@ std::expected<void, Status> SynchronousServer::Impl::FeedInboundBytes(
       }
       const bool flushed_any = h2->PendingOutput().size() < before_out;
       if (fed.Consumed() == 0uz && !had_events && !flushed_any) {
-        if (offset < wire.size()) {
+        if (h2->PendingOutput().empty() && rx_pending_offset < rx_pending_size) {
           return std::unexpected(MapSrvH2Error(nexora::Error::BufferOverflow()));
         }
         break;
       }
+    } else if (fed.Consumed() == 0uz && !had_events && rx_pending_offset < rx_pending_size) {
+      return std::unexpected(MapSrvH2Error(nexora::Error::BufferOverflow()));
     }
   }
   return {};
 }
 
 std::expected<void, Status> SynchronousServer::Impl::DrainInbound() noexcept {
+  if (auto resumed = FeedPendingInbound(); uarch::unlikely(!resumed.has_value())) {
+    return resumed;
+  }
   for (std::size_t iter = 0uz; iter < 64uz; ++iter) {
-    if (closed) return {};
+    if (closed || rx_pending_offset < rx_pending_size || h2->IsIngressPaused()) return {};
     auto read_res = transport.ReadSome(rx_scratch);
     if (!read_res) {
       if (IsPeerTransportClosed(read_res.error())) return {};
       return std::unexpected(std::move(read_res.error()));
     }
     if (read_res->eof != 0U || read_res->would_block != 0U || read_res->bytes == 0uz) return {};
-    const auto bytes_u8 =
-        sync_detail::AsUint8Span(std::span<std::byte>{rx_scratch.data(), read_res->bytes});
-    if (auto fed = FeedInboundBytes(bytes_u8); uarch::unlikely(!fed.has_value())) {
+    rx_pending_offset = 0uz;
+    rx_pending_size = read_res->bytes;
+    if (auto fed = FeedPendingInbound(); uarch::unlikely(!fed.has_value())) {
       return fed;
     }
   }
@@ -169,16 +179,53 @@ std::expected<void, Status> SynchronousServer::Impl::EnsureStarted(StreamSlot& s
   return {};
 }
 
+std::expected<void, Status> SynchronousServer::Impl::ReplenishWindows() noexcept {
+  if (conn_unreplenished_recv_bytes >= kWindowReplenishThreshold) {
+    auto updated = h2->SubmitWindowUpdate(0U, conn_unreplenished_recv_bytes);
+    if (!updated) {
+      if (updated.error() == nexora::Error::BufferOverflow()) return {};
+      if (fatal_error.Ok()) fatal_error = MapSrvH2Error(updated.error());
+      return std::unexpected(fatal_error);
+    }
+    conn_unreplenished_recv_bytes = 0U;
+  }
+  for (const auto idx : active_streams_mask | uarch::views::ones) {
+    auto& slot = streams[idx];
+    if (!slot.IsActive() || slot.IsRejected() || slot.IsFinished() ||
+        slot.unreplenished_recv_bytes < kWindowReplenishThreshold) {
+      continue;
+    }
+    auto updated =
+        h2->SubmitWindowUpdate(static_cast<std::uint32_t>(slot.id), slot.unreplenished_recv_bytes);
+    if (!updated) {
+      if (updated.error() == nexora::Error::FromProto(nexora::ProtoErrorCode::kHttp2StreamClosed)) {
+        slot.unreplenished_recv_bytes = 0U;
+        continue;
+      }
+      if (updated.error() == nexora::Error::BufferOverflow()) break;
+      if (fatal_error.Ok()) fatal_error = MapSrvH2Error(updated.error());
+      return std::unexpected(fatal_error);
+    }
+    slot.unreplenished_recv_bytes = 0U;
+  }
+  return {};
+}
+
 std::expected<void, Status> SynchronousServer::Impl::PumpOutgoing() noexcept {
+  if (auto replenished = ReplenishWindows(); !replenished) return replenished;
   for (const auto idx : active_streams_mask | uarch::views::ones) {
     auto& slot = streams[idx];
     if (!slot.IsActive() || slot.IsRejected() || slot.IsTrailersSubmitted()) continue;
 
     while (!slot.output.empty()) {
+      const auto budget = DataBudget();
+      if (budget == 0uz) break;
       const auto rem = slot.output.front().WireBytes().subspan(slot.output_offset);
-      const auto chunk = sync_detail::AsUint8Span(rem);
+      const auto slice = rem.first(std::min(rem.size(), budget));
+      const auto chunk = sync_detail::AsUint8Span(slice);
       auto sent = h2->SubmitData(static_cast<std::uint32_t>(slot.id), chunk, false);
       if (uarch::unlikely(!sent.has_value())) {
+        if (sent.error() == nexora::Error::BufferOverflow()) break;
         return std::unexpected(MapSrvH2Error(sent.error()));
       }
       if (*sent == 0uz) break;
@@ -327,10 +374,13 @@ void SynchronousServer::Impl::HandleRequestData(const nexora::Http2EventView& ev
     conn_unreplenished_recv_bytes += fc_bytes;
     if (conn_unreplenished_recv_bytes >= kWindowReplenishThreshold) {
       if (auto updated = h2->SubmitWindowUpdate(0U, conn_unreplenished_recv_bytes); !updated) {
-        if (fatal_error.Ok()) fatal_error = MapSrvH2Error(updated.error());
-        return;
+        if (updated.error() != nexora::Error::BufferOverflow()) {
+          if (fatal_error.Ok()) fatal_error = MapSrvH2Error(updated.error());
+          return;
+        }
+      } else {
+        conn_unreplenished_recv_bytes = 0U;
       }
-      conn_unreplenished_recv_bytes = 0U;
     }
   }
 
@@ -373,13 +423,16 @@ void SynchronousServer::Impl::HandleRequestData(const nexora::Http2EventView& ev
       if (auto updated = h2->SubmitWindowUpdate(ev.stream_id, slot->unreplenished_recv_bytes);
           !updated) {
         // A later frame in this read can close the stream before its WINDOW_UPDATE is submitted.
-        if (updated.error() !=
+        if (updated.error() ==
             nexora::Error::FromProto(nexora::ProtoErrorCode::kHttp2StreamClosed)) {
+          slot->unreplenished_recv_bytes = 0U;
+        } else if (updated.error() != nexora::Error::BufferOverflow()) {
           if (fatal_error.Ok()) fatal_error = MapSrvH2Error(updated.error());
           return;
         }
+      } else {
+        slot->unreplenished_recv_bytes = 0U;
       }
-      slot->unreplenished_recv_bytes = 0U;
     }
   }
 
